@@ -50,6 +50,24 @@ data:
         type: single-profile-handler
       - name: max-score-picker
         type: max-score-picker
+      - name: openai-parser
+        type: openai-parser
+      - name: anthropic-parser
+        type: anthropic-parser
+      - name: vllmhttp-parser
+        type: vllmhttp-parser
+      - name: passthrough-parser
+        type: passthrough-parser
+
+    # Listing parsers replaces the built-in set, so the three defaults are restated.
+    # No parser claims vLLM's rerank or score paths; the passthrough parser claims no
+    # path, so it is the fallback that lets those through, scheduled on load only.
+    requestHandler:
+      parsers:
+        - pluginRef: openai-parser
+        - pluginRef: anthropic-parser
+        - pluginRef: vllmhttp-parser
+        - pluginRef: passthrough-parser
 
     schedulingProfiles:
       - name: default
