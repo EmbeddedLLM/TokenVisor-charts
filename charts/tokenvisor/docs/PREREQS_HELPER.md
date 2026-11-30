@@ -79,8 +79,8 @@ export GHCR_TOKEN='<github-pat-with-read-packages>'
 
 # After creating .local/studio-values.yaml as shown in README.md:
 ./bin/tokenvisor-prereqs values build \
-  .local/audit-s3-values.yaml \
   .local/studio-values.yaml
+# For audit storage, pass .local/audit-s3-values.yaml before the Studio file.
 # For single-node, add: --mode single-node
 
 helm dependency update .
@@ -114,16 +114,22 @@ For non-interactive use:
 
 The platform phase:
 
-- creates the `tokenvisor` and `skypilot` namespaces
-- applies Gateway API CRDs
+- creates the `tokenvisor`, `skypilot` and `llm-d` namespaces
+- uses compatible Gateway API CRDs already installed, or installs the v1.6.3 Standard bundle when the Gateway API CRDs are absent
 - creates `GatewayClass/cilium` only if Cilium pods are detected and the class is missing
 - applies `ServiceMonitor` and `PodMonitor` CRDs
-- installs the required VictoriaMetrics, Dragonfly, ClickHouse, and CNPG operators
+- installs the required VictoriaMetrics, Dragonfly, ClickHouse, and CNPG operators. The CNPG chart pin is `0.29.2`
 - patches the Dragonfly operator metrics binding to `0.0.0.0:8080`
 - optionally installs the Grafana Operator when `--include-grafana` is passed
 - optionally installs the Fluent Operator when `--include-fluent` is passed
 
-The generated operator values are written under `.local/`.
+The helper writes operator values and `.local/platform-values.yaml`.
+
+On upgrades it uses the deployed `tokenvisor` manifest to keep any Helm-managed llm-d namespace in the chart. The helper stops if it cannot read the deployed revision or the live ownership disagrees.
+
+Install [Mike Farah `yq` v4](#build-tokenvisor-values) before running `platform --apply` on an existing release.
+
+`values build` includes the generated platform values automatically.
 
 ## Storage
 
@@ -232,33 +238,17 @@ yq --version
 
 Use the official installation instructions for other operating systems and architectures. Add `${HOME}/.local/bin` to your shell profile if it is not already in `PATH`.
 
-After generating the operator values files, merge them into the single Helm override used for installation. Include `.local/audit-s3-values.yaml` only when `storage audit-s3` was configured:
+Choose the [values build command for your deployment mode](../README.md#7-customize-tokenvisor-values).
 
-```bash
-./bin/tokenvisor-prereqs values build \
-  .local/audit-s3-values.yaml \
-  .local/studio-values.yaml
-```
+The command merges files in this order. Later files take precedence.
 
-For single-node:
+1. `.local/platform-values.yaml`, when present.
+2. `values.single-node.yaml`, when you select `--mode single-node`.
+3. The values files you pass, in argument order.
 
-```bash
-./bin/tokenvisor-prereqs values build --mode single-node \
-  .local/audit-s3-values.yaml \
-  .local/studio-values.yaml
-```
+Keep a separate set of local values for each cluster.
 
-The command accepts values files in any location, merges them in argument order, and writes `.local/deployed-values.yaml` by default. Use `--output PATH` for another destination and pass the same path to `check --values PATH`. It changes only local files and does not use `--apply`.
-
-Operators using another merge workflow can perform the equivalent operation directly:
-
-```bash
-# Add values.single-node.yaml before the following files only for single-node mode.
-yq eval-all '. as $item ireduce ({}; . * $item)' \
-  .local/audit-s3-values.yaml \
-  .local/studio-values.yaml \
-  > .local/deployed-values.yaml
-```
+The command writes `.local/deployed-values.yaml` by default. To write to another path, use `--output PATH`, then run `check --values PATH` with that same path.
 
 ## GPU operators
 

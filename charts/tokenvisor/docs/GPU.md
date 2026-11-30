@@ -38,14 +38,14 @@ Notes:
 
 AMD operator requires cert-manager first.
 
-Install cert-manager:
+Use the existing cert-manager installation if it supports Kubernetes 1.36. On a fresh cluster without cert-manager, install it first:
 
 ```bash
 helm repo add jetstack https://charts.jetstack.io --force-update
 helm install cert-manager jetstack/cert-manager \
   --namespace cert-manager \
   --create-namespace \
-  --version v1.17.2 \
+  --version v1.21.3 \
   --set crds.enabled=true
 ```
 

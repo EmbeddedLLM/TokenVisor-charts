@@ -1,5 +1,7 @@
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+> Historical reference. For a fresh install, follow [the current chart guide](../../charts/tokenvisor/docs/HOST_SETUP.md).
+
 # Kubernetes Node Environment
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

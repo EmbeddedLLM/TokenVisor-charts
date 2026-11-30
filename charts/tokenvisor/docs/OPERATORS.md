@@ -94,7 +94,8 @@ configs:
     config.yaml:
       watch:
         namespaces:
-          - tokenvisor
+          include:
+            - tokenvisor
 serviceMonitor:
   enabled: true
   additionalLabels:
@@ -115,6 +116,8 @@ helm install clickhouse-operator clickhouse-operator/altinity-clickhouse-operato
 
 ## CloudNativePG (CNPG)
 
+Chart `0.29.2` installs operator `1.30.2`. The TokenVisor chart selects the PostgreSQL image through its ImageCatalog.
+
 ```bash
 cat <<'YAML' > cnpg-operator-values.yaml
 replicaCount: 1
@@ -131,7 +134,7 @@ YAML
 
 helm repo add cnpg https://cloudnative-pg.github.io/charts
 kubectl create ns cnpg-operator-system
-helm upgrade --install cnpg -n cnpg-operator-system cnpg/cloudnative-pg -f cnpg-operator-values.yaml --version 0.27.1
+helm upgrade --install cnpg -n cnpg-operator-system cnpg/cloudnative-pg -f cnpg-operator-values.yaml --version 0.29.2
 ```
 
 ## Grafana Operator (optional)
@@ -198,16 +201,7 @@ helm install nvidia-gpu-operator \
 
 ### AMD path
 
-Install cert-manager first:
-
-```bash
-helm repo add jetstack https://charts.jetstack.io --force-update
-helm install cert-manager jetstack/cert-manager \
-  --namespace cert-manager \
-  --create-namespace \
-  --version v1.17.2 \
-  --set crds.enabled=true
-```
+Prepare cert-manager using the [AMD GPU guide](GPU.md#amd-path-gpu-operator).
 
 Create and apply AMD metrics exporter config:
 

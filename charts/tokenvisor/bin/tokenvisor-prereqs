@@ -8,6 +8,9 @@ SECRETS_FILE="${LOCAL_DIR}/tokenvisor-secrets.yaml"
 TOKENVISOR_NAMESPACE="${TOKENVISOR_NAMESPACE:-tokenvisor}"
 SKYPILOT_NAMESPACE="${SKYPILOT_NAMESPACE:-skypilot}"
 LLMD_NAMESPACE="${LLMD_NAMESPACE:-llm-d}"
+GATEWAY_API_VERSION="v1.6.3"
+CNPG_CHART_VERSION="0.29.2"
+CERT_MANAGER_VERSION="v1.21.3"
 GAIE_VERSION="${GAIE_VERSION:-v1.5.0}"
 REGISTRY_SECRET_NAME="${REGISTRY_SECRET_NAME:-registry-secret}"
 GHCR_SERVER="${GHCR_SERVER:-ghcr.io}"
@@ -278,9 +281,12 @@ run_values_build() {
 Usage:
   ./bin/tokenvisor-prereqs values build [--mode ha|single-node] [--output PATH] VALUES_FILE...
 
-The files are merged in argument order, with later values taking precedence.
-Single-node mode prepends the chart's values.single-node.yaml. The default output
-is .local/deployed-values.yaml.
+Merge order (later files take precedence)
+  1. .local/platform-values.yaml, when present
+  2. values.single-node.yaml, when using --mode single-node
+  3. VALUES_FILE arguments, in the order supplied
+
+The default output is .local/deployed-values.yaml.
 EOF
         return 0
         ;;
@@ -310,6 +316,10 @@ EOF
   esac
 
   [ "${#values_files[@]}" -gt 0 ] || die "values build requires at least one values file"
+  if [ -f "${LOCAL_DIR}/platform-values.yaml" ]; then
+    values_files=("${LOCAL_DIR}/platform-values.yaml" "${values_files[@]}")
+  fi
+
   for values_file in "${values_files[@]}"; do
     [ -f "${values_file}" ] || die "values file not found: ${values_file}"
     [ "${values_file}" != "${output}" ] \
@@ -714,14 +724,48 @@ apply_namespaces_from_manifest() {
   )
 }
 
-apply_gateway_api_crds() {
-  info "Applying Gateway API CRDs"
-  kubectl apply -f https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/v1.2.0/config/crd/standard/gateway.networking.k8s.io_gatewayclasses.yaml
-  kubectl apply -f https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/v1.2.0/config/crd/standard/gateway.networking.k8s.io_gateways.yaml
-  kubectl apply -f https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/v1.2.0/config/crd/standard/gateway.networking.k8s.io_httproutes.yaml
-  kubectl apply -f https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/v1.2.0/config/crd/standard/gateway.networking.k8s.io_referencegrants.yaml
-  kubectl apply -f https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/v1.2.0/config/crd/standard/gateway.networking.k8s.io_grpcroutes.yaml
-  kubectl apply -f https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/v1.2.0/config/crd/experimental/gateway.networking.k8s.io_tlsroutes.yaml
+ensure_gateway_api_crds() {
+  local inventory crd name version channel served established
+  local bundle=""
+  local -a required_crds=(
+    gatewayclasses.gateway.networking.k8s.io
+    gateways.gateway.networking.k8s.io
+    httproutes.gateway.networking.k8s.io
+    grpcroutes.gateway.networking.k8s.io
+    backendtlspolicies.gateway.networking.k8s.io
+    referencegrants.gateway.networking.k8s.io
+    tlsroutes.gateway.networking.k8s.io
+  )
+
+  inventory="$(kubectl get crds --no-headers \
+    -o 'custom-columns=NAME:.metadata.name,BUNDLE:.metadata.annotations.gateway\.networking\.k8s\.io/bundle-version,CHANNEL:.metadata.annotations.gateway\.networking\.k8s\.io/channel,SERVED:.spec.versions[?(@.served==true)].name,ESTABLISHED:.status.conditions[?(@.type=="Established")].status' \
+    | awk '$1 ~ /[.]gateway[.]networking[.]k8s[.]io$/')" \
+    || die "could not inspect installed Gateway API CRDs"
+
+  if [ -z "${inventory}" ]; then
+    info "Installing Gateway API ${GATEWAY_API_VERSION} Standard CRDs"
+    kubectl apply --server-side -f "https://github.com/kubernetes-sigs/gateway-api/releases/download/${GATEWAY_API_VERSION}/standard-install.yaml"
+    kubectl wait --for=condition=Established --timeout=60s crd "${required_crds[@]}"
+    return
+  fi
+
+  for crd in "${required_crds[@]}"; do
+    read -r name version channel served established \
+      <<< "$(awk -v name="${crd}" '$1 == name { print; exit }' <<< "${inventory}")"
+    [[ "${name}" == "${crd}" && "${established}" == True && ",${served}," == *,v1,* ]] \
+      || die "Gateway API CRD ${crd} must exist, be established, and serve v1. Update the Gateway API CRDs to one supported bundle before rerunning platform --apply."
+
+    if [ -z "${bundle}" ]; then
+      [[ "${version}" =~ ^v1\.([0-9]+)\.([0-9]+)$ ]] \
+        && (( 10#${BASH_REMATCH[1]} > 6 || (10#${BASH_REMATCH[1]} == 6 && 10#${BASH_REMATCH[2]} >= 1) )) \
+        && [[ "${channel}" == standard || "${channel}" == experimental ]] \
+        || die "Gateway API ${crd} has bundle ${version}, channel ${channel}; Cilium 1.20 requires a Gateway API 1.x bundle of at least v1.6.1"
+      bundle="${version} ${channel}"
+    fi
+    [ "${version} ${channel}" = "${bundle}" ] \
+      || die "Gateway API ${crd} has bundle ${version} ${channel}, expected ${bundle}. Update the Gateway API CRDs to one supported bundle before rerunning platform --apply."
+  done
+  info "Reusing installed Gateway API ${bundle} CRDs"
 }
 
 apply_inference_extension_crds() {
@@ -761,8 +805,57 @@ apply_monitoring_crds() {
   kubectl apply --server-side -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.87.1/example/prometheus-operator-crd/monitoring.coreos.com_alertmanagerconfigs.yaml
 }
 
+llmd_namespace_create_value() {
+  local release_name deployed_revision manifest_namespace namespace_ownership
+
+  release_name="$(helm list --namespace "${TOKENVISOR_NAMESPACE}" --all --filter '^tokenvisor$' --short)" \
+    || die "could not check for the tokenvisor Helm release in ${TOKENVISOR_NAMESPACE}"
+  if [[ -z "${release_name}" ]]; then
+    printf 'false\n'
+    return
+  fi
+
+  require_yq_v4 "checking the deployed TokenVisor release"
+  deployed_revision="$(helm history tokenvisor --namespace "${TOKENVISOR_NAMESPACE}" --output json \
+    | yq -p=json -r '.[] | select(.status == "deployed") | .revision' -)" \
+    || die "could not read the tokenvisor Helm release history in ${TOKENVISOR_NAMESPACE}"
+  [[ "${deployed_revision}" =~ ^[1-9][0-9]*$ ]] \
+    || die "expected one deployed revision of the tokenvisor Helm release in ${TOKENVISOR_NAMESPACE}"
+
+  # Helm can delete resources removed from the deployed manifest even if their live ownership has changed.
+  manifest_namespace="$(helm get manifest tokenvisor --namespace "${TOKENVISOR_NAMESPACE}" \
+    --revision "${deployed_revision}" \
+    | LLMD_NAMESPACE="${LLMD_NAMESPACE}" yq -N -r \
+      'select(.apiVersion == "v1" and .kind == "Namespace" and .metadata.name == strenv(LLMD_NAMESPACE)) | .metadata.name' -)" \
+    || die "could not read the deployed tokenvisor manifest for revision ${deployed_revision}"
+  namespace_ownership="$(kubectl get namespace "${LLMD_NAMESPACE}" --ignore-not-found \
+    -o 'jsonpath={.metadata.annotations.meta\.helm\.sh/release-name}{"|"}{.metadata.annotations.meta\.helm\.sh/release-namespace}{"|"}{.metadata.labels.app\.kubernetes\.io/managed-by}')" \
+    || die "could not check Helm ownership of namespace ${LLMD_NAMESPACE}"
+
+  if [[ -n "${manifest_namespace}" ]]; then
+    [[ "${namespace_ownership}" == "tokenvisor|${TOKENVISOR_NAMESPACE}|Helm" ]] \
+      || die "namespace ${LLMD_NAMESPACE} is in the deployed tokenvisor manifest but its live Helm ownership does not match"
+    printf 'true\n'
+  elif [[ "${namespace_ownership}" == "tokenvisor|${TOKENVISOR_NAMESPACE}|"* ]]; then
+    die "namespace ${LLMD_NAMESPACE} claims tokenvisor Helm ownership but is absent from the deployed manifest"
+  else
+    printf 'false\n'
+  fi
+}
+
 write_platform_values() {
+  local create_namespace="$1"
+
   ensure_local_dir
+
+  cat > "${LOCAL_DIR}/platform-values.yaml" <<YAML
+llmd:
+  namespace: "${LLMD_NAMESPACE}"
+  createNamespace: ${create_namespace}
+emu:
+  env:
+    EMU_LLMD_NAMESPACE: "${LLMD_NAMESPACE}"
+YAML
 
   cat > "${LOCAL_DIR}/vm-operator-values.yaml" <<'YAML'
 replicaCount: 1
@@ -811,7 +904,8 @@ configs:
     config.yaml:
       watch:
         namespaces:
-          - ${TOKENVISOR_NAMESPACE}
+          include:
+            - ${TOKENVISOR_NAMESPACE}
 serviceMonitor:
   enabled: true
   additionalLabels:
@@ -934,7 +1028,7 @@ install_cnpg_operator() {
     cnpg/cloudnative-pg \
     -f "${LOCAL_DIR}/cnpg-operator-values.yaml" \
     -n cnpg-operator-system \
-    --version 0.27.1
+    --version "${CNPG_CHART_VERSION}"
 }
 
 install_grafana_operator() {
@@ -977,16 +1071,16 @@ platform_plan() {
   cat <<EOF
 Platform will:
   - create namespaces: ${TOKENVISOR_NAMESPACE}, ${SKYPILOT_NAMESPACE}, ${LLMD_NAMESPACE}
-  - apply Gateway API CRDs
+  - reuse a compatible Gateway API bundle, or install ${GATEWAY_API_VERSION} Standard when absent
   - apply Gateway API Inference Extension CRDs ${GAIE_VERSION}
   - create GatewayClass/cilium only when Cilium pods are detected and the class is missing
   - apply ServiceMonitor and PodMonitor CRDs
-  - write operator values under .local/
+  - write platform and operator values under .local/
   - install missing required operators:
       VictoriaMetrics Operator 0.62.1
       Dragonfly Operator v1.1.10
       ClickHouse Operator 0.27.0
-      CloudNativePG 0.27.1
+      CloudNativePG chart ${CNPG_CHART_VERSION}
   - patch Dragonfly operator metrics binding to 0.0.0.0:8080 only on first install
 EOF
 
@@ -1011,6 +1105,7 @@ run_platform() {
   local assume_yes=0
   local include_grafana=0
   local include_fluent=0
+  local create_llmd_namespace
 
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -1044,17 +1139,18 @@ run_platform() {
   require_tool kubectl
   require_tool helm
   confirm_apply "platform prerequisites (CRDs/operators/namespaces)" "${assume_yes}"
+  create_llmd_namespace="$(llmd_namespace_create_value)" || return 1
+  ensure_gateway_api_crds
 
   info "Creating required namespaces"
   apply_namespace "${TOKENVISOR_NAMESPACE}"
   apply_namespace "${SKYPILOT_NAMESPACE}"
   apply_namespace "${LLMD_NAMESPACE}"
 
-  apply_gateway_api_crds
   apply_inference_extension_crds
   ensure_cilium_gateway_class
   apply_monitoring_crds
-  write_platform_values
+  write_platform_values "${create_llmd_namespace}"
   install_vm_operator
   install_dragonfly_operator
   install_clickhouse_operator
@@ -2840,6 +2936,32 @@ write_amd_metrics_exporter_config() {
   info "Wrote ${output}"
 }
 
+ensure_amd_cert_manager() {
+  local inventory crd
+
+  inventory="$(kubectl get crds --no-headers \
+    -o 'custom-columns=NAME:.metadata.name,SERVED:.spec.versions[?(@.served==true)].name,ESTABLISHED:.status.conditions[?(@.type=="Established")].status' \
+    | awk '$1 ~ /[.]cert-manager[.]io$/')" \
+    || die "could not inspect installed cert-manager CRDs"
+  if [ -n "${inventory}" ] || helm_release_exists cert-manager cert-manager; then
+    for crd in certificates.cert-manager.io certificaterequests.cert-manager.io issuers.cert-manager.io; do
+      awk -v name="${crd}" '$1 == name && $2 ~ /(^|,)v1(,|$)/ && $3 == "True" { found = 1 } END { exit !found }' \
+        <<< "${inventory}" \
+        || die "existing cert-manager does not provide the established v1 API ${crd}; reconcile the installation before installing the AMD GPU operator"
+    done
+    info "Reusing installed cert-manager v1 APIs"
+    return
+  fi
+
+  helm repo add jetstack https://charts.jetstack.io --force-update
+  helm install cert-manager jetstack/cert-manager \
+    --namespace cert-manager \
+    --create-namespace \
+    --version "${CERT_MANAGER_VERSION}" \
+    --set crds.enabled=true \
+    --wait --timeout 5m
+}
+
 run_gpu_amd() {
   local apply=0
   local assume_yes=0
@@ -2881,7 +3003,7 @@ run_gpu_amd() {
   if [ "${apply}" -ne 1 ]; then
     cat <<EOF
 GPU AMD will:
-  - install cert-manager v1.17.2
+  - reuse installed cert-manager v1 APIs, or install cert-manager ${CERT_MANAGER_VERSION} when absent
   - create namespace ${namespace}
   - write and apply ${output}
   - install AMD GPU Operator with Helm release amd-gpu-operator
@@ -2895,13 +3017,8 @@ EOF
 
   require_tool helm
   confirm_apply "AMD GPU operator prerequisites" "${assume_yes}"
+  ensure_amd_cert_manager
   write_amd_metrics_exporter_config "${namespace}"
-  helm repo add jetstack https://charts.jetstack.io --force-update
-  helm upgrade --install cert-manager jetstack/cert-manager \
-    --namespace cert-manager \
-    --create-namespace \
-    --version v1.17.2 \
-    --set crds.enabled=true
 
   apply_namespace "${namespace}"
   kubectl apply -f "${output}"

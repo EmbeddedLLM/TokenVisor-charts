@@ -1,5 +1,7 @@
 # RKE2 Installation Guide
 
+> Historical reference. For a fresh install, follow [the current chart guide](../../charts/tokenvisor/docs/RKE2.md).
+
 ## System Preparation
 
 ```bash

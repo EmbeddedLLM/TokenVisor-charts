@@ -2,6 +2,14 @@
 
 TokenVisor uses the Kubernetes Gateway API with Cilium as the gateway controller.
 
+## Gateway API CRDs
+
+For a fresh TokenVisor cluster, install the Gateway API v1.6.3 Standard bundle. Cilium requires these CRDs when its Gateway controller starts. On a cluster with an existing bundle, verify that it serves the APIs required by the controller before continuing. [Cilium Gateway API requirements](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/#installation)
+
+```bash
+kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/standard-install.yaml
+```
+
 ## Gateway
 
 The chart creates a `Gateway` resource (`cilium-gateway`) with an HTTP listener on port 80 by default.
@@ -51,7 +59,7 @@ This option requires **cert-manager** and a configured `ClusterIssuer` (or `Issu
 
 #### 1. Install cert-manager
 
-Follow the [official guide](https://cert-manager.io/docs/installation/) or use Helm:
+Install cert-manager on a cluster that does not already provide it. Enable Gateway API support for the HTTP-01 solver.
 
 ```bash
 helm repo add jetstack https://charts.jetstack.io --force-update
@@ -59,7 +67,7 @@ helm repo add jetstack https://charts.jetstack.io --force-update
 helm install cert-manager jetstack/cert-manager \
   --namespace cert-manager \
   --create-namespace \
-  --version v1.17.2 \
+  --version v1.21.3 \
   --set crds.enabled=true \
   --set config.enableGatewayAPI=true
 ```
@@ -167,10 +175,10 @@ Avoid the broken combination — **`Cluster` + DNAT-only**: the reply is sourced
 
 Set the policy via the Cilium gateway value (default `Cluster`), not by editing the generated Service (the operator reverts manual edits). Set it whichever way you installed Cilium:
 
-**k3d (Helm `--set`, see `docs/K3D.md`):**
+**Cilium installed with Helm (`--set`):**
 
 ```bash
-helm upgrade --install cilium cilium/cilium -n kube-system --reuse-values \
+helm upgrade cilium cilium/cilium -n kube-system --version 1.20.5 --reuse-values \
   --set gatewayAPI.externalTrafficPolicy=Local
 ```
 

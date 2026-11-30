@@ -1,3 +1,4 @@
+# Historical reference. For a fresh install, follow charts/tokenvisor/README.md.
 ### INSTALL Kubernetes Distro of Choice ###
 RKE2: _INSTALLATION_RKE2.md 
 K3S: _INSTALLATION_K3S.md 

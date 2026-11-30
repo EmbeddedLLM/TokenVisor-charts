@@ -1,8 +1,8 @@
-# RKE2 Cluster Setup (Alternative to K3D)
+# RKE2 Cluster Setup
 
 This guide provides a production-oriented cluster bootstrap path for TokenVisor using **RKE2 + Cilium + Gateway API**.
 
-Use this as an alternative to `docs/K3D.md`.
+This recipe targets RKE2 `v1.36.6+rke2r1` and its bundled Cilium `1.20.4`. Verify the Cilium rollout and Gateway on your target environment. [RKE2 release components](https://docs.rke2.io/release-notes/v1.36.X)
 
 ## Scope
 
@@ -20,7 +20,7 @@ On the first server/control-plane node:
 
 ```bash
 sudo apt update && sudo apt upgrade -y
-curl -sfL https://get.rke2.io | sudo INSTALL_RKE2_VERSION="v1.32.7+rke2r1" sh -
+curl -sfL https://get.rke2.io | sudo INSTALL_RKE2_VERSION="v1.36.6+rke2r1" sh -
 ```
 
 ## 2) Configure RKE2 Server
@@ -35,20 +35,18 @@ sudo nano /etc/rancher/rke2/config.yaml
 Example:
 
 ```yaml
-write-kubeconfig-mode: "0644"
 tls-san:
   - "<API_IP_OR_DNS>"
 cni:
   - multus
   - cilium
-disable:
-  - rke2-ingress-nginx
+ingress-controller: none
 disable-kube-proxy: true
 embedded-registry: true
 supervisor-metrics: true
 ```
 
-## 3) Enable Cilium Gateway API via RKE2 HelmChartConfig
+## 3) Configure the Bundled Cilium Chart
 
 Create `/var/lib/rancher/rke2/server/manifests/rke2-cilium-config.yaml`:
 
@@ -66,11 +64,15 @@ metadata:
 spec:
   valuesContent: |-
     kubeProxyReplacement: true
+    operator:
+      replicas: 1
     k8sServiceHost: "localhost"
     k8sServicePort: "6443"
     localRedirectPolicy: true
     gatewayAPI:
       enabled: true
+      gatewayClass:
+        create: false
     cni:
       exclusive: false
     hubble:
@@ -80,6 +82,10 @@ spec:
       ui:
         enabled: true
 ```
+
+One Cilium operator replica fits the first server. After a second eligible node joins, remove the `operator.replicas: 1` override to use the packaged multi-node default.
+
+With `gatewayClass.create: false`, the TokenVisor platform helper creates `GatewayClass/cilium` after the CRDs are installed.
 
 Optional CoreDNS tuning (only if validated for your RKE2 version):
 
@@ -103,37 +109,53 @@ sudo systemctl enable rke2-server.service
 sudo systemctl start rke2-server.service
 ```
 
-Set CLI environment:
+Run the following Kubernetes commands from an administrator shell on the server with read access to the RKE2 admin kubeconfig. If needed, open that shell with `sudo -i`.
 
 ```bash
-export PATH="$PATH:/var/lib/rancher/rke2/bin"
+export PATH="/var/lib/rancher/rke2/bin:$PATH"
 export KUBECONFIG=/etc/rancher/rke2/rke2.yaml
+kubectl version
 ```
 
-## 5) Verify Cluster + Gateway API
+## 5) Install Gateway API CRDs
+
+Install the Gateway API v1.6.3 Standard CRDs once the Kubernetes API is available.
+
+```bash
+kubectl apply --server-side \
+  -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/standard-install.yaml
+```
+
+Check that the node and the Cilium agent, Envoy, and operator Pods are Ready.
 
 ```bash
 kubectl get nodes
-kubectl -n kube-system get pods
-```
-
-Install Gateway API CRDs explicitly:
-
-```bash
-kubectl apply -f https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/v1.2.0/config/crd/standard/gateway.networking.k8s.io_gatewayclasses.yaml
-kubectl apply -f https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/v1.2.0/config/crd/standard/gateway.networking.k8s.io_gateways.yaml
-kubectl apply -f https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/v1.2.0/config/crd/standard/gateway.networking.k8s.io_httproutes.yaml
-kubectl apply -f https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/v1.2.0/config/crd/standard/gateway.networking.k8s.io_referencegrants.yaml
-kubectl apply -f https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/v1.2.0/config/crd/standard/gateway.networking.k8s.io_grpcroutes.yaml
-kubectl apply -f https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/v1.2.0/config/crd/experimental/gateway.networking.k8s.io_tlsroutes.yaml
-```
-
-Verify Cilium and GatewayClass:
-
-```bash
 kubectl -n kube-system get pods | grep cilium
+```
+
+The [platform prerequisites](../README.md#3-run-platform-prerequisites) in the chart install guide create `GatewayClass/cilium` and check its acceptance.
+
+### Recover Gateway startup
+
+RKE2 can start the Cilium operator before the Gateway API CRDs exist. The operator checks for the CRDs at startup and skips the Gateway controller if it cannot find them.
+
+If `GatewayClass/cilium` stays unaccepted or a Gateway stays unprogrammed, check the operator logs.
+
+```bash
+kubectl -n kube-system logs deployment/cilium-operator
+```
+
+If the logs show `Required GatewayAPI resources are not found`, restart the operator after the CRDs are installed so it can discover them.
+
+```bash
+kubectl -n kube-system rollout restart deployment/cilium-operator
+kubectl -n kube-system rollout status deployment/cilium-operator --timeout=180s
 kubectl get gatewayclass cilium
 ```
+
+For an existing Gateway, run `kubectl get gateway -A` and check the `PROGRAMMED` column.
+
+[Gateway API startup check](https://github.com/cilium/cilium/blob/v1.20.4/operator/pkg/gateway-api/cell.go#L129-L155)
 
 ## 6) Optional: GPU Operator Setup For SkyPilot
 
@@ -187,7 +209,15 @@ kubectl get nodes -o custom-columns=NAME:.metadata.name,AMD_GPU:.status.allocata
 
 On a new server or agent node:
 
-1. Install RKE2 (`curl -sfL https://get.rke2.io | sudo sh -`).
+1. Install the same RKE2 version as the first server. Set `rke2_type=server` for a server or `rke2_type=agent` for a worker.
+
+   ```bash
+   rke2_version='v1.36.6+rke2r1'
+   rke2_type='<server-or-agent>'
+   curl -sfL https://get.rke2.io | sudo \
+     INSTALL_RKE2_VERSION="$rke2_version" INSTALL_RKE2_TYPE="$rke2_type" sh -
+   ```
+
 2. Create `/etc/rancher/rke2/config.yaml` with:
 
 ```yaml
@@ -195,7 +225,7 @@ server: https://<EXISTING_SERVER_OR_LB>:9345
 token: <NODE_TOKEN_FROM_EXISTING_SERVER>
 ```
 
-3. Start node service:
+3. On additional servers, use the same cluster-wide settings as the first server, including `cni`, `ingress-controller` and `disable-kube-proxy`. Start the node service:
 
 - Server node: `sudo systemctl enable --now rke2-server.service`
 - Agent node: `sudo systemctl enable --now rke2-agent.service`

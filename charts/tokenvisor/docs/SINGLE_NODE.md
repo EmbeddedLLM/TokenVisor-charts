@@ -8,22 +8,9 @@ This chart supports a non-HA single-node deployment mode for fresh installs.
 - HA -> single-node and single-node -> HA conversion is not supported.
 - `clickhouse.shardsCount > 1` is not validated/tested in this mode.
 
-## Preflight
-
-Before running the install command below:
-
-1. Cluster and Cilium/Gateway API are ready (`docs/K3D.md` or `docs/RKE2.md`).
-2. Namespaces are created (`tokenvisor`, `skypilot`).
-3. Operators, storage, and required secrets are already prepared (`README.md`, `docs/OPERATORS.md`, `docs/STORAGE.md`, `docs/SECRETS.md`).
-
 ## Install
 
-```bash
-helm upgrade --install tokenvisor . \
-  -n tokenvisor \
-  -f values.yaml \
-  -f values.single-node.yaml
-```
+Follow the [recommended install flow](../README.md#recommended-install-flow) and use the `values build --mode single-node` command in the values step. For a local development cluster, start with the [k3d guide](K3D.md).
 
 ## What Changes In Single-Node Mode
 
