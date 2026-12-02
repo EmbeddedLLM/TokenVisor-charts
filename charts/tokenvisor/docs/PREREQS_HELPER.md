@@ -6,7 +6,7 @@ The helper covers:
 
 - platform CRDs/operators required by the chart
 - optional Grafana and Fluent operators
-- conditional NVIDIA/AMD GPU operators for SkyPilot workloads
+- conditional NVIDIA/AMD GPU operators and Intel device plugins + XPUMD for SkyPilot or llm-d workloads
 - local app secrets and GHCR pull secrets
 - upstream SkyPilot API server
 - local-path installation for RKE2/dev clusters
@@ -50,10 +50,12 @@ cd charts/tokenvisor
 # Apply docs/HOST_SETUP.md first when enabling fluentbit.enabled on production/RKE2 nodes.
 ./bin/tokenvisor-prereqs platform --include-grafana --include-fluent --apply
 
-# Optional GPU operator path, only if SkyPilot will run GPU workloads.
+# Optional GPU path, when SkyPilot or llm-d will run GPU workloads.
 ./bin/tokenvisor-prereqs gpu nvidia --apply
 # or:
 ./bin/tokenvisor-prereqs gpu amd --apply
+# or:
+./bin/tokenvisor-prereqs gpu intel --apply
 
 # App secrets.
 ./bin/tokenvisor-prereqs secrets init --interactive
@@ -252,7 +254,7 @@ The command writes `.local/deployed-values.yaml` by default. To write to another
 
 ## GPU operators
 
-GPU setup is conditional. Use this only if SkyPilot will run GPU workloads.
+GPU setup is conditional. Use this when SkyPilot or llm-d will run GPU workloads.
 
 Check whether GPU operator/runtime pods already exist:
 
@@ -288,7 +290,29 @@ Install the AMD GPU Operator path:
 
 The AMD command installs cert-manager, writes `.local/amd-metrics-exporter-config.yaml`, applies it, and installs the ROCm GPU Operator chart in namespace `amd-gpu-operator`.
 
-After either vendor path, follow `docs/GPU.md` for node/runtime notes.
+Install the Intel Device Plugin Operator, GPU plugin, and XPUMD:
+
+```bash
+./bin/tokenvisor-prereqs gpu intel --apply
+```
+
+Host Intel GPU drivers must already be installed. The helper reuses an installed cert-manager, or installs cert-manager `v1.21.3` when cert-manager is absent. It installs NFD `0.19.0` if the standard Helm release is missing, and it does not change an existing release. It installs or upgrades `dp-operator` and `gpu-plugin` `0.37.0` in `inteldeviceplugins-system`, enabling Intel NodeFeatureRules, monitoring access, and one workload slot per GPU (`sharedDevNum=1`). It also installs or upgrades the official XPUMD chart `2.2.0`, release `intel-xpumd`, in namespace `intel-xpumd`, using `files/intel/intel-xpumd-values.yaml`.
+
+Customize plugin/exporter namespaces or pass additional XPUMD values:
+
+```bash
+./bin/tokenvisor-prereqs gpu intel \
+  --namespace inteldeviceplugins-system \
+  --monitoring-namespace intel-xpumd \
+  --values .local/xpumd-overrides.yaml \
+  --apply
+```
+
+`INTEL_GPU_NAMESPACE` overrides the default plugin namespace. `--values` applies only to XPUMD. Intel releases preserve installed values with `--reuse-values`, while explicit settings and supplied files override them.
+
+TokenVisor's VictoriaMetrics configuration automatically discovers XPUMD pods across all namespaces, like the AMD and NVIDIA exporters. No separate Intel scrape override is needed. Follow [GPU.md](GPU.md#intel-path-device-plugin-operator-and-xpumd) for supported hardware, SkyPilot compatibility, metrics configuration, and verification. `gpu check` detects Intel plugin pods; it does not validate node resources, product labels, or exporter readiness.
+
+After any vendor path, follow `docs/GPU.md` for node/runtime notes.
 
 ## Check readiness
 

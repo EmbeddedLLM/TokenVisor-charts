@@ -1,0 +1,26 @@
+# Official xpumd chart 2.2.0. Keep the image pin independent of chart defaults.
+image:
+  tag: v2.2.0@sha256:fdefec8e5d93f76a1c7b4dda56001b7f3c2c15eae29bfbbc8971b900e6e74ae8
+  pullPolicy: IfNotPresent
+
+gpuAccess: plugin
+nodeSelector:
+  intel.feature.node.kubernetes.io/gpu: "true"
+
+# Native VMPodScrape discovers each DaemonSet pod directly.
+service:
+  create: false
+prometheus:
+  monitor: false
+
+config:
+  receivers:
+    intel_xpu:
+      fail_on_sysman_init_error: true
+  exporters:
+    prometheus:
+      endpoint: "0.0.0.0:8080"
+  service:
+    pipelines:
+      metrics:
+        exporters: [intel_xpu_info, prometheus]

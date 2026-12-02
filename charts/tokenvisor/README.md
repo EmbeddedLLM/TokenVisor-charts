@@ -75,11 +75,15 @@ The helper checks the Gateway API CRDs and creates `GatewayClass/cilium` when ne
 # Apply docs/HOST_SETUP.md first when enabling fluentbit.enabled on production/RKE2 nodes.
 ./bin/tokenvisor-prereqs platform --include-grafana --include-fluent --apply
 
-# Optional GPU operator path, only if SkyPilot will run GPU workloads.
+# Optional GPU path, when SkyPilot or llm-d will run GPU workloads.
 ./bin/tokenvisor-prereqs gpu nvidia --apply
 # and/or:
 ./bin/tokenvisor-prereqs gpu amd --apply
+# and/or:
+./bin/tokenvisor-prereqs gpu intel --apply
 ```
+
+For Intel, prepare the host `xe` driver first and review [GPU setup](docs/GPU.md#intel-path-device-plugin-operator-and-xpumd). The Intel helper installs the device plugins and XPUMD.
 
 Check that the `ACCEPTED` column shows `True` for the Cilium GatewayClass.
 

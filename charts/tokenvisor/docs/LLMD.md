@@ -65,6 +65,8 @@ The two marked **Fixed** have no `EMU_LLMD_*` counterpart: the backend hardcodes
 
 ## Component images
 
+For Intel GPUs, first follow [GPU.md](GPU.md#intel-path-device-plugin-operator-and-xpumd). Select provider `llmd` with accelerator `Intel-Arc-Pro-B60` or `Intel-Arc-Pro-B70`. The provisioner requests `gpu.intel.com/xe`, requires the matching `gpu.intel.com/product` node label, defaults to `intel/llm-scaler-vllm:0.26.0-b2`, and adds a `32Gi` memory-backed `/dev/shm`. A custom image overrides this default and must support Intel XPU inference. EPP and Envoy use the same images and routing configuration across GPU vendors.
+
 ```yaml
 emu:
   env:

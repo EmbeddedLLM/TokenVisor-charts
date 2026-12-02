@@ -264,6 +264,30 @@ spec:
   jobLabel: app
 ---
 apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  labels:
+    app.kubernetes.io/instance: vm-podscrape-spec
+    app.kubernetes.io/part-of: vm-operator
+  name: intel-xpumd
+  namespace: {{ include "tokenvisor.namespace" . }}
+spec:
+  namespaceSelector:
+    any: true
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: xpumd
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      relabelConfigs:
+        - targetLabel: job
+          replacement: intel-xpumd
+        - targetLabel: node
+          sourceLabels: [__meta_kubernetes_pod_node_name]
+---
+apiVersion: operator.victoriametrics.com/v1beta1
 kind: VMNodeScrape
 metadata:
   name: system-monitor-pvc-capacity

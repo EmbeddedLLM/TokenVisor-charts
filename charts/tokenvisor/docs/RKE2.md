@@ -205,6 +205,64 @@ Install AMD GPU Operator for Kubernetes, then verify resources:
 kubectl get nodes -o custom-columns=NAME:.metadata.name,AMD_GPU:.status.allocatable.amd\\.com/gpu
 ```
 
+### Intel nodes
+
+Supported GPUs: Arc Pro B60 (`Intel-Arc-Pro-B60`, 24 GiB) and Arc Pro B70 (`Intel-Arc-Pro-B70`, 32 GiB), using the `xe` driver. See `docs/GPU.md` for full details and limitations.
+
+1. On each Intel GPU node, install a kernel, firmware, and `xe` host driver that support the GPU. Neither RKE2 nor the helper installs host drivers. Confirm the GPU is bound to `xe` and the device nodes exist:
+
+```bash
+lspci -nnk | grep -A3 -Ei 'VGA|Display'
+ls -l /dev/dri
+```
+
+2. Install cert-manager, Node Feature Discovery, the Intel Device Plugin Operator, the GPU plugin, and XPUMD. Run the helper from `charts/tokenvisor`:
+
+```bash
+./bin/tokenvisor-prereqs gpu intel --apply
+```
+
+Or install manually with Helm, from the repository root:
+
+```bash
+helm repo add jetstack https://charts.jetstack.io
+helm repo add nfd https://kubernetes-sigs.github.io/node-feature-discovery/charts
+helm repo add intel https://intel.github.io/helm-charts/
+helm repo update
+
+helm upgrade --install --wait cert-manager jetstack/cert-manager \
+  --namespace cert-manager --create-namespace \
+  --version v1.21.3 --set crds.enabled=true
+helm upgrade --install nfd nfd/node-feature-discovery \
+  --namespace node-feature-discovery --create-namespace --version 0.19.0
+helm upgrade --install dp-operator intel/intel-device-plugins-operator \
+  --namespace inteldeviceplugins-system --create-namespace --version 0.37.0
+helm upgrade --install gpu-plugin intel/intel-device-plugins-gpu \
+  --namespace inteldeviceplugins-system --version 0.37.0 \
+  --set nodeFeatureRule=true \
+  --set enableMonitoring=true \
+  --set sharedDevNum=1
+
+helm upgrade --install intel-xpumd oci://ghcr.io/intel/xpumanager/charts/xpumd \
+  --namespace intel-xpumd --create-namespace \
+  --version 2.2.0 \
+  -f charts/tokenvisor/files/intel/intel-xpumd-values.yaml \
+  --wait --timeout 5m
+```
+
+Keep `sharedDevNum=1` so the advertised GPU count matches the physical devices.
+
+3. Verify node labels, allocatable GPUs, and pods:
+
+```bash
+kubectl get nodes -L intel.feature.node.kubernetes.io/gpu,gpu.intel.com/product
+kubectl get nodes -o 'custom-columns=NAME:.metadata.name,INTEL_GPU:.status.allocatable.gpu\.intel\.com/xe,MONITORING:.status.allocatable.gpu\.intel\.com/monitoring'
+kubectl get pods -n inteldeviceplugins-system -o wide
+kubectl get pods -n intel-xpumd -o wide
+```
+
+Each Intel node should show `gpu.intel.com/product` as `Arc_Pro_B60` or `Arc_Pro_B70`, and a non-zero `gpu.intel.com/xe` count.
+
 ## 7) Add Additional RKE2 Nodes
 
 On a new server or agent node:

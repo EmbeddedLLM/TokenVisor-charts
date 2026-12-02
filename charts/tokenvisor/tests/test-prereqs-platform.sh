@@ -159,4 +159,16 @@ if grep -E '^helm (install|upgrade).*cert-manager' "$calls"; then
   exit 1
 fi
 
+# The Intel helper must use the same cert-manager baseline as the AMD helper.
+: > "$crds"
+run_helper gpu intel
+grep -E '^helm install cert-manager .*--version v1\.21\.3 ' "$calls"
+printf '%s.cert-manager.io v1 True\n' certificates certificaterequests issuers > "$crds"
+run_helper gpu intel
+grep -F 'helm upgrade --install dp-operator' "$calls"
+if grep -E '^helm (install|upgrade).*cert-manager' "$calls"; then
+  printf 'The Intel helper changed the existing cert-manager installation\n' >&2
+  exit 1
+fi
+
 printf 'TokenVisor platform prerequisite checks passed\n'

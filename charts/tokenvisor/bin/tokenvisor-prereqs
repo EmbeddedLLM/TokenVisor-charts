@@ -40,6 +40,7 @@ Usage:
   ./bin/tokenvisor-prereqs gpu check
   ./bin/tokenvisor-prereqs gpu nvidia [--apply] [--yes] [--namespace NAMESPACE]
   ./bin/tokenvisor-prereqs gpu amd [--apply] [--yes] [--namespace NAMESPACE]
+  ./bin/tokenvisor-prereqs gpu intel [--apply] [--yes] [--namespace NAMESPACE] [--monitoring-namespace NAMESPACE] [--values PATH]
   ./bin/tokenvisor-prereqs skypilot [--apply] [--yes] [--storage-class NAME|--sc NAME] [--image IMAGE] [--version VERSION]
   ./bin/tokenvisor-prereqs create-namespaces [--apply]
   ./bin/tokenvisor-prereqs secrets init [--force] [--interactive]
@@ -67,6 +68,7 @@ Environment:
   GHCR_EMAIL             Optional email for secrets ghcr
   NVIDIA_GPU_NAMESPACE   NVIDIA GPU Operator namespace (default: gpu-operator)
   AMD_GPU_NAMESPACE      AMD GPU Operator namespace (default: amd-gpu-operator)
+  INTEL_GPU_NAMESPACE    Intel Device Plugin namespace (default: inteldeviceplugins-system)
 EOF
 }
 
@@ -671,6 +673,7 @@ run_check() {
     check_optional_item "FluentBit ClusterFluentBitConfig CRD" check_crd clusterfluentbitconfigs.fluentbit.fluent.io
     check_optional_item "NVIDIA GPU Operator/runtime pods" has_nvidia_gpu_pods
     check_optional_item "AMD GPU Operator/runtime pods" has_amd_gpu_pods
+    check_optional_item "Intel GPU Device Plugin pods" has_intel_gpu_pods
   fi
 
   if [ "${failed}" -ne 0 ]; then
@@ -2780,6 +2783,13 @@ list_amd_gpu_pods() {
     || true
 }
 
+list_intel_gpu_pods() {
+  kubectl get pods -A \
+    -o 'jsonpath={range .items[*]}{.metadata.namespace}{"/"}{.metadata.name}{"\n"}{end}' 2>/dev/null \
+    | grep -E '/intel-gpu-plugin(-|$)' \
+    || true
+}
+
 has_nvidia_gpu_pods() {
   [ -n "$(list_nvidia_gpu_pods)" ]
 }
@@ -2788,9 +2798,14 @@ has_amd_gpu_pods() {
   [ -n "$(list_amd_gpu_pods)" ]
 }
 
+has_intel_gpu_pods() {
+  [ -n "$(list_intel_gpu_pods)" ]
+}
+
 run_gpu_check() {
   local nvidia_pods
   local amd_pods
+  local intel_pods
 
   [ "$#" -eq 0 ] || die "unknown gpu check option: $1"
   require_tool kubectl
@@ -2809,6 +2824,14 @@ run_gpu_check() {
     printf "%s\n" "${amd_pods}" | sed 's/^/     /'
   else
     printf "miss AMD GPU Operator/runtime pods\n"
+  fi
+
+  intel_pods="$(list_intel_gpu_pods)"
+  if [ -n "${intel_pods}" ]; then
+    printf "ok   Intel GPU Device Plugin pods detected\n"
+    printf "%s\n" "${intel_pods}" | sed 's/^/     /'
+  else
+    printf "miss Intel GPU Device Plugin pods\n"
   fi
 
   cat <<'EOF'
@@ -2936,7 +2959,9 @@ write_amd_metrics_exporter_config() {
   info "Wrote ${output}"
 }
 
-ensure_amd_cert_manager() {
+# Both the AMD GPU operator and the Intel Device Plugin Operator need cert-manager.
+ensure_cert_manager() {
+  local consumer="$1"
   local inventory crd
 
   inventory="$(kubectl get crds --no-headers \
@@ -2947,7 +2972,7 @@ ensure_amd_cert_manager() {
     for crd in certificates.cert-manager.io certificaterequests.cert-manager.io issuers.cert-manager.io; do
       awk -v name="${crd}" '$1 == name && $2 ~ /(^|,)v1(,|$)/ && $3 == "True" { found = 1 } END { exit !found }' \
         <<< "${inventory}" \
-        || die "existing cert-manager does not provide the established v1 API ${crd}; reconcile the installation before installing the AMD GPU operator"
+        || die "existing cert-manager does not provide the established v1 API ${crd}; reconcile the installation before installing ${consumer}"
     done
     info "Reusing installed cert-manager v1 APIs"
     return
@@ -3017,7 +3042,7 @@ EOF
 
   require_tool helm
   confirm_apply "AMD GPU operator prerequisites" "${assume_yes}"
-  ensure_amd_cert_manager
+  ensure_cert_manager "the AMD GPU operator"
   write_amd_metrics_exporter_config "${namespace}"
 
   apply_namespace "${namespace}"
@@ -3029,6 +3054,98 @@ EOF
     --namespace "${namespace}" \
     --set deviceConfig.spec.testRunner.enable=true \
     --set deviceConfig.spec.metricsExporter.config.name=amd-metrics-exporter-config
+}
+
+run_gpu_intel() {
+  local apply=0
+  local assume_yes=0
+  local namespace="${INTEL_GPU_NAMESPACE:-inteldeviceplugins-system}"
+  local monitoring_namespace="intel-xpumd"
+  local values_file=""
+  local values_args=()
+
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --apply) apply=1 ;;
+      --yes|-y) assume_yes=1 ;;
+      --dry-run) apply=0 ;;
+      --namespace)
+        shift
+        [ -n "${1:-}" ] || die "--namespace requires a value"
+        namespace="$1"
+        ;;
+      --monitoring-namespace)
+        shift
+        [ -n "${1:-}" ] || die "--monitoring-namespace requires a value"
+        monitoring_namespace="$1"
+        ;;
+      --values)
+        shift
+        [ -n "${1:-}" ] || die "--values requires a value"
+        values_file="$1"
+        ;;
+      *) die "unknown gpu intel option: $1" ;;
+    esac
+    shift
+  done
+
+  if [ -n "${values_file}" ]; then
+    [ -f "${values_file}" ] || die "values file not found: ${values_file}"
+    values_args=(-f "${values_file}")
+  fi
+
+  cat <<EOF
+GPU Intel will:
+  - reuse installed cert-manager v1 APIs, or install cert-manager ${CERT_MANAGER_VERSION} when absent
+  - install NFD 0.19.0 unless its release already exists
+  - install/upgrade Intel Device Plugin Operator and GPU plugin 0.37.0 in ${namespace}
+  - set nodeFeatureRule=true, enableMonitoring=true, sharedDevNum=1
+  - install/upgrade official xpumd chart 2.2.0, release intel-xpumd in ${monitoring_namespace}
+  - use files/intel/intel-xpumd-values.yaml and optional --values overrides for xpumd
+  - preserve existing Intel release values with --reuse-values
+
+Host Intel GPU drivers must already be installed.
+TokenVisor's VictoriaMetrics configuration automatically discovers XPUMD pods across all namespaces.
+EOF
+  if [ "${apply}" -ne 1 ]; then
+    info "Run with --apply to execute."
+    return 0
+  fi
+
+  require_tool kubectl
+  require_tool helm
+  confirm_apply "Intel GPU prerequisites and monitoring" "${assume_yes}"
+  ensure_cert_manager "the Intel Device Plugin Operator"
+  helm repo add nfd https://kubernetes-sigs.github.io/node-feature-discovery/charts
+  helm repo add intel https://intel.github.io/helm-charts
+  helm repo update nfd intel
+
+  # NFD may be newer or customized by another GPU installation.
+  if helm_release_exists nfd node-feature-discovery; then
+    info "NFD release already exists; preserving it."
+  else
+    helm upgrade --install nfd nfd/node-feature-discovery \
+      --namespace node-feature-discovery --create-namespace \
+      --version 0.19.0 --wait --timeout 5m
+  fi
+  helm upgrade --install dp-operator intel/intel-device-plugins-operator \
+    --namespace "${namespace}" --create-namespace \
+    --version 0.37.0 --reuse-values --wait --timeout 5m
+  helm upgrade --install gpu-plugin intel/intel-device-plugins-gpu \
+    --namespace "${namespace}" --create-namespace \
+    --version 0.37.0 --reuse-values \
+    --set nodeFeatureRule=true \
+    --set enableMonitoring=true \
+    --set sharedDevNum=1 \
+    --wait --timeout 5m
+  helm upgrade --install intel-xpumd oci://ghcr.io/intel/xpumanager/charts/xpumd \
+    --version 2.2.0 \
+    --namespace "${monitoring_namespace}" \
+    --create-namespace \
+    --reuse-values \
+    -f "${CHART_DIR}/files/intel/intel-xpumd-values.yaml" \
+    "${values_args[@]}" \
+    --wait --timeout 5m
 }
 
 run_gpu() {
@@ -3045,17 +3162,24 @@ run_gpu() {
     amd)
       run_gpu_amd "$@"
       ;;
+    intel)
+      run_gpu_intel "$@"
+      ;;
     ""|help|-h|--help)
       cat <<'EOF'
 GPU commands:
   ./bin/tokenvisor-prereqs gpu check
   ./bin/tokenvisor-prereqs gpu nvidia [--apply] [--yes] [--namespace NAMESPACE]
   ./bin/tokenvisor-prereqs gpu amd [--apply] [--yes] [--namespace NAMESPACE]
+  ./bin/tokenvisor-prereqs gpu intel [--apply] [--yes] [--namespace NAMESPACE] [--monitoring-namespace NAMESPACE] [--values PATH]
 
 Notes:
   - GPU setup is conditional; use it only when SkyPilot will run GPU workloads.
   - NVIDIA install is skipped when NVIDIA GPU Operator/runtime pods already exist anywhere.
   - AMD install is skipped when AMD GPU Operator/runtime pods already exist anywhere.
+  - Intel installs the device plugin prerequisites and xpumd in one command.
+  - Intel --namespace selects the plugin namespace; --monitoring-namespace selects the xpumd namespace.
+  - Intel --values supplies additional xpumd Helm values.
 EOF
       ;;
     *)
