@@ -6,15 +6,16 @@
 #     -f k8s/manifest/skypilot-helm-ci-values.yaml
 
 apiService:
-  # Lighter SkyPilot config for CI: no HA, use loadbalancer port mode so
-  # SkyPilot-launched pods get ports reachable from the K3s node.
+  # Lighter SkyPilot config for CI: no HA. podip like production: the host's
+  # Docker containers reach pod IPs directly, and loadbalancer mode binds each
+  # replica port on the single node, so two services on one port can't coexist.
   config: |
     serve:
       controller:
         resources:
           cpus: 2+
     kubernetes:
-      ports: loadbalancer
+      ports: podip
   skipResourceCheck: true
   resources:
     requests:
