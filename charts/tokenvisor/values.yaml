@@ -303,75 +303,83 @@ studio:
           update: "sso"
           delete: "sso"
   themeCss: |
+    /*
+     * TokenVisor Studio default theme (light).
+     * Variable names match the Color collection of the Figma Style Guide, so one name means one colour in
+     * design and in code. Values are HSL triplets ("H S% L%") consumed as hsl(var(--name) / <alpha>); the
+     * trailing comment on each line names the Figma primitive and its hex value.
+     */
     :root {
-      --background: 216 24% 96%;
-      --foreground: 222.2 84% 4.9%;
+      /* Surfaces and text */
+      --background: 210 25% 98.4%; /* Gray/2_5 #fafbfc */
+      --foreground: 220 18.4% 9.6%; /* Gray/95 #14171d */
+      --card: 0 0% 100%; /* Base/White #ffffff */
+      --card-foreground: 220 18.4% 9.6%; /* Gray/95 #14171d */
+      --popover: 0 0% 100%; /* Base/White #ffffff */
+      --popover-foreground: 220 18.4% 9.6%; /* Gray/95 #14171d */
+      --muted: 220 15.8% 96.3%; /* Gray/5 #f4f5f7 */
+      --muted-foreground: 216 8.7% 45.1%; /* Gray/60 #69717d */
 
-      --muted: 220 14% 96%;
-      --muted-foreground: 220 9% 56%;
+      /* Borders and focus (card outlines use --input) */
+      --border: 216 12.8% 92.4%; /* Gray/10 #e9ebee */
+      --input: 217.5 14.3% 89%; /* Gray/15 #dfe2e7 */
+      --ring: 185.4 74.2% 38%; /* Aqua/50 #199ca9 */
+      --control-border: 215.3 13.8% 75.9%; /* Gray/30 #b9c0ca */
 
-      --popover: 0 0% 100%;
-      --popover-foreground: 222.2 84% 4.9%;
+      /* Brand and buttons */
+      --primary: 188.2 81.1% 24.9%; /* Aqua/70 #0c6573 */
+      --primary-foreground: 0 0% 100%; /* Base/White #ffffff */
+      --secondary: 220 15.8% 96.3%; /* Gray/5 #f4f5f7 */
+      --secondary-foreground: 216 10.3% 28.4%; /* Gray/80 #414750 */
+      --destructive: 0.6 83.3% 44.5%; /* Error/60 #d01513 */
+      --destructive-foreground: 0 0% 100%; /* Base/White #ffffff */
 
-      --card: 0 0% 100%;
-      --card-foreground: 222.2 84% 4.9%;
+      /* Accents (--accent is the neutral hover fill; lime is --accent-strong) */
+      --accent: 220 15.8% 96.3%; /* Gray/5 #f4f5f7 */
+      --accent-foreground: 220 18.4% 9.6%; /* Gray/95 #14171d */
+      --accent-strong: 73.8 50.5% 59.6%; /* Lime/30 #b4cc64 */
+      --tertiary: 185.5 60.4% 64.3%; /* Aqua/30 #6dd1db */
+      --tertiary-foreground: 188.2 81.1% 24.9%; /* Aqua/70 #0c6573 */
+      --highlight: 260 41% 44.5%; /* Frosty Lilac/70 #6243a0 */
+      --highlight-foreground: 0 0% 100%; /* Base/White #ffffff */
 
-      --border: 214.3 31.8% 88%;
-      --input: 214.3 31.8% 91.4%;
+      /* Status (--warning-muted and --success-muted are light tint bases, used at an opacity) */
+      --error: 0.6 83.3% 44.5%; /* Error/60 #d01513 */
+      --error-foreground: 0 0% 100%; /* Base/White #ffffff */
+      --warning: 28.3 84.7% 35.9%; /* Warning/60 #a9570e */
+      --warning-foreground: 0 0% 100%; /* Base/White #ffffff */
+      --warning-muted: 36 84.9% 79.2%; /* Warning/20 #f7d39d */
+      --success: 142.5 61.5% 94.9%; /* Success/5 #eafaf0 */
+      --success-foreground: 156.4 79.7% 23.1%; /* Success/70 #0c6a45 */
+      --success-muted: 145.4 57.3% 79.8%; /* Success/20 #aee9c7 */
+      --info: 221 75.9% 52.7%; /* Royal Blue/60 #2b65e2 */
 
-      --primary: 192 67% 32%;
-      --primary-foreground: 210 40% 98%;
+      /* Charts (chart-3 and chart-5 also colour the lilac and coral badges) */
+      --chart-1: 185.4 74.2% 38%; /* Aqua/50 #199ca9 */
+      --chart-2: 219.6 94.7% 62.9%; /* Royal Blue/50 #4784fa */
+      --chart-3: 261 58.2% 65.3%; /* Frosty Lilac/50 #9773da */
+      --chart-4: 73.7 75.7% 33.9%; /* Lime/50 #7a9815 */
+      --chart-5: 348.1 56.9% 60%; /* Bright Coral/50 #d35f76 */
+      --chart-6: 217.5 14.3% 89%; /* Gray/15 #dfe2e7 */
 
-      /* Secondary color scale */
-      --secondary-50: 210 40% 98%;
-      --secondary-100: 210 40% 96%;
-      --secondary-200: 213 26% 88%;
-      --secondary-300: 215 18% 80%;
-      --secondary-400: 215 17% 72%;
-      --secondary-500: 215 16% 65%;
-      --secondary-600: 215 16% 57%;
-      --secondary-700: 215 16% 45%;
-      --secondary-800: 215 16% 30%;
-      --secondary-900: 216 18% 18%;
+      /* Side nav */
+      --sidebar-accent: 216 12.8% 92.4%; /* Gray/10 #e9ebee */
+      --sidebar-accent-foreground: 216 10.3% 28.4%; /* Gray/80 #414750 */
 
-      /* Semantic aliases */
-      --secondary: var(--secondary-200);
-      --secondary-foreground: var(--secondary-800);
+      /* Legacy: fixed greys used by older screens. Do not use them in new code; they will not switch in dark mode. */
+      --secondary-50: 210 25% 98.4%; /* Gray/2_5 #fafbfc */
+      --secondary-100: 220 15.8% 96.3%; /* Gray/5 #f4f5f7 */
+      --secondary-200: 216 12.8% 92.4%; /* Gray/10 #e9ebee */
+      --secondary-300: 217.5 14.3% 89%; /* Gray/15 #dfe2e7 */
+      --secondary-400: 215.3 13.8% 75.9%; /* Gray/30 #b9c0ca */
+      --secondary-500: 216 11.4% 65.5%; /* Gray/40 #9da5b1 */
+      --secondary-600: 217.1 9.3% 55.5%; /* Gray/50 #838b98 */
+      --secondary-700: 216 8.7% 45.1%; /* Gray/60 #69717d */
+      --secondary-800: 216 10.3% 28.4%; /* Gray/80 #414750 */
+      --secondary-900: 212.7 14.3% 15.1%; /* Gray/90 #21262c */
 
-      --tertiary: 184 52% 63%;
-      --tertiary-foreground: 192 67% 32%;
-
-      --highlight: 280 53% 48%;
-      --highlight-foreground: 0 0% 100%;
-
-      --accent: 77 100% 93%;
-      --accent-strong: 87 82% 64%;
-      --accent-foreground: 222.2 47.4% 11.2%;
-
-      --destructive: 0 72.2% 50.6%;
-      --destructive-foreground: 210 40% 98%;
-
-      --success: 138 76% 97%;
-      --success-foreground: 142 72% 29%;
-
-      --error: 0 84% 60%;
-      --error-foreground: 210 40% 98%;
-
-      --warning: 38 85% 60%;
-      --warning-foreground: 0 0% 100%;
-
-      --ring: 222.2 84% 4.9%;
-
-      --radius: 0.75rem;
-
-      --navbar-system-from: 210 12% 34%;
-      --navbar-system-to: 208 31% 70%;
-
-      --navbar-organization-from: 193 100% 33%;
-      --navbar-organization-to: 189 100% 13%;
-
-      --navbar-project-from: 253 32% 61%;
-      --navbar-project-to: 247 21% 28%;
+      /* Corner radius: rounded-lg = 8px, rounded-md = 6px, rounded-sm = 4px */
+      --radius: 0.5rem;
     }
   # Base64-encoded logo files (binaryData). Override default logos.
   # See docs/CUSTOMIZATION.md for an example.

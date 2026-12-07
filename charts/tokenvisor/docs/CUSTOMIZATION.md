@@ -254,15 +254,18 @@ Every key, its default, and what `"sso"` resolves to are documented in [Single S
 
 The chart ships with a default Studio theme and default logos, so branding works out of the box.
 
-To restyle the theme, override `studio.themeCss`:
+To restyle the theme, override `studio.themeCss`. The value replaces the complete `theme.css` file, and Studio has no fallback for a missing variable. Start from the default `studio.themeCss` in `values.yaml` and keep every variable. After a chart upgrade, add the variables that the new default adds.
 
 ```yaml
 studio:
   themeCss: |
     :root {
-      --primary: 192 67% 32%;
+      --primary: 188.2 81.1% 24.9%;
+      /* ...every other variable from the default studio.themeCss... */
     }
 ```
+
+Each variable is documented in [Theme Customization](https://docs.tokenvisor.ai/Guide-for-Platform-Admins/studio-customization/theme-customization/).
 
 To override default logos, put the overrides in their own values file. Override only the logos you want to change; the format is base64 of the SVG (`base64 -w 0 <ICON>.svg`):
 
