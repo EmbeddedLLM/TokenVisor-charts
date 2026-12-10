@@ -310,8 +310,8 @@ studio:
      * trailing comment on each line names the Figma primitive and its hex value.
      */
     :root {
-      /* Surfaces and text */
-      --background: 210 25% 98.4%; /* Gray/2_5 #fafbfc */
+      /* Surfaces and text (--background is the page; --card is cards and dialogs) */
+      --background: 0 0% 100%; /* Base/White #ffffff */
       --foreground: 220 18.4% 9.6%; /* Gray/95 #14171d */
       --card: 0 0% 100%; /* Base/White #ffffff */
       --card-foreground: 220 18.4% 9.6%; /* Gray/95 #14171d */
@@ -320,7 +320,7 @@ studio:
       --muted: 220 15.8% 96.3%; /* Gray/5 #f4f5f7 */
       --muted-foreground: 216 8.7% 45.1%; /* Gray/60 #69717d */
 
-      /* Borders and focus (card outlines use --input) */
+      /* Borders and focus (cards and the side nav use --border; dialogs use --input) */
       --border: 216 12.8% 92.4%; /* Gray/10 #e9ebee */
       --input: 217.5 14.3% 89%; /* Gray/15 #dfe2e7 */
       --ring: 185.4 74.2% 38%; /* Aqua/50 #199ca9 */
@@ -362,7 +362,8 @@ studio:
       --chart-5: 348.1 56.9% 60%; /* Bright Coral/50 #d35f76 */
       --chart-6: 217.5 14.3% 89%; /* Gray/15 #dfe2e7 */
 
-      /* Side nav */
+      /* Side nav (--sidebar also fills table headers and the hover of selectable cards) */
+      --sidebar: 210 25% 98.4%; /* Gray/2_5 #fafbfc */
       --sidebar-accent: 216 12.8% 92.4%; /* Gray/10 #e9ebee */
       --sidebar-accent-foreground: 216 10.3% 28.4%; /* Gray/80 #414750 */
 
