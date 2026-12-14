@@ -304,10 +304,11 @@ studio:
           delete: "sso"
   themeCss: |
     /*
-     * TokenVisor Studio default theme (light).
-     * Variable names match the Color collection of the Figma Style Guide, so one name means one colour in
-     * design and in code. Values are HSL triplets ("H S% L%") consumed as hsl(var(--name) / <alpha>); the
-     * trailing comment on each line names the Figma primitive and its hex value.
+     * TokenVisor Studio default theme: light values in :root, dark values in .dark.
+     * Variable names match the Color collection of the Figma Style Guide, and the two blocks match its Light
+     * and Dark modes, so one name means one colour in design and in code. Values are HSL triplets ("H S% L%")
+     * consumed as hsl(var(--name) / <alpha>); the trailing comment on each line names the Figma primitive and
+     * its hex value. Keep .dark after :root: both selectors have the same specificity, so the later one wins.
      */
     :root {
       /* Surfaces and text (--background is the page; --card is cards and dialogs) */
@@ -317,6 +318,7 @@ studio:
       --card-foreground: 220 18.4% 9.6%; /* Gray/95 #14171d */
       --popover: 0 0% 100%; /* Base/White #ffffff */
       --popover-foreground: 220 18.4% 9.6%; /* Gray/95 #14171d */
+      --subtle: 210 25% 98.4%; /* Gray/2_5 #fafbfc (table headers, hover of selectable cards) */
       --muted: 220 15.8% 96.3%; /* Gray/5 #f4f5f7 */
       --muted-foreground: 216 8.7% 45.1%; /* Gray/60 #69717d */
 
@@ -362,10 +364,13 @@ studio:
       --chart-5: 348.1 56.9% 60%; /* Bright Coral/50 #d35f76 */
       --chart-6: 217.5 14.3% 89%; /* Gray/15 #dfe2e7 */
 
-      /* Side nav (--sidebar also fills table headers and the hover of selectable cards) */
+      /* Side nav */
       --sidebar: 210 25% 98.4%; /* Gray/2_5 #fafbfc */
       --sidebar-accent: 216 12.8% 92.4%; /* Gray/10 #e9ebee */
       --sidebar-accent-foreground: 216 10.3% 28.4%; /* Gray/80 #414750 */
+
+      /* Tints are a tint base at an opacity (bg-error/15); this value is added to their opacity */
+      --tint-shift: 0;
 
       /* Legacy: fixed greys used by older screens. Do not use them in new code; they will not switch in dark mode. */
       --secondary-50: 210 25% 98.4%; /* Gray/2_5 #fafbfc */
@@ -381,6 +386,69 @@ studio:
 
       /* Corner radius: rounded-lg = 8px, rounded-md = 6px, rounded-sm = 4px */
       --radius: 0.5rem;
+    }
+
+    .dark {
+      /* Surfaces and text (--background is the page; --card is cards and dialogs) */
+      --background: 220 18.4% 9.6%; /* Gray/95 #14171d */
+      --foreground: 220 15.8% 96.3%; /* Gray/5 #f4f5f7 */
+      --card: 220 18.4% 9.6%; /* Gray/95 #14171d */
+      --card-foreground: 220 15.8% 96.3%; /* Gray/5 #f4f5f7 */
+      --popover: 212.7 14.3% 15.1%; /* Gray/90 #21262c */
+      --popover-foreground: 220 15.8% 96.3%; /* Gray/5 #f4f5f7 */
+      --subtle: 212.7 14.3% 15.1%; /* Gray/90 #21262c (table headers, hover of selectable cards) */
+      --muted: 212.7 14.3% 15.1%; /* Gray/90 #21262c */
+      --muted-foreground: 216 11.4% 65.5%; /* Gray/40 #9da5b1 */
+
+      /* Borders and focus (cards and the side nav use --border; dialogs use --input) */
+      --border: 214.3 12.7% 21.6%; /* Gray/85 #30363e */
+      --input: 215.3 9.3% 35.9%; /* Gray/70 #535a64 */
+      --ring: 185 73% 45.1%; /* Aqua/40 #1fb9c7 */
+      --control-border: 215.3 9.3% 35.9%; /* Gray/70 #535a64 */
+
+      /* Brand and buttons */
+      --primary: 189.8 86% 19.6%; /* Aqua/80 #074f5d */
+      --primary-foreground: 210 25% 98.4%; /* Gray/2_5 #fafbfc */
+      --secondary: 212.7 14.3% 15.1%; /* Gray/90 #21262c */
+      --secondary-foreground: 217.5 14.3% 89%; /* Gray/15 #dfe2e7 */
+      --destructive: 0.6 83.3% 44.5%; /* Error/60 #d01513 */
+      --destructive-foreground: 210 25% 98.4%; /* Gray/2_5 #fafbfc */
+
+      /* Accents (--accent is the neutral hover fill; lime is --accent-strong) */
+      --accent: 214.3 12.7% 21.6%; /* Gray/85 #30363e */
+      --accent-foreground: 220 15.8% 96.3%; /* Gray/5 #f4f5f7 */
+      --accent-strong: 73.8 50.5% 59.6%; /* Lime/30 #b4cc64 */
+      --tertiary: 185.5 60.4% 64.3%; /* Aqua/30 #6dd1db */
+      --tertiary-foreground: 185.5 60.4% 64.3%; /* Aqua/30 #6dd1db */
+      --highlight: 261.3 90.5% 83.5%; /* Frosty Lilac/30 #caaffb */
+      --highlight-foreground: 0 0% 100%; /* Base/White #ffffff */
+
+      /* Status (--warning-muted and --success-muted are tint bases, used at an opacity) */
+      --error: 4.9 96.1% 70%; /* Error/40 #fc7569 */
+      --error-foreground: 210 25% 98.4%; /* Gray/2_5 #fafbfc */
+      --warning: 35.4 79.4% 49.4%; /* Warning/40 #e2901a */
+      --warning-foreground: 210 25% 98.4%; /* Gray/2_5 #fafbfc */
+      --warning-muted: 22.6 90.1% 23.7%; /* Warning/80 #732f06 */
+      --success: 157.7 91.5% 9.2%; /* Success/95 #022d1d */
+      --success-foreground: 147.7 53.1% 65.7%; /* Success/30 #79d6a4 */
+      --success-muted: 156.3 82.6% 18%; /* Success/80 #085436 */
+      --info: 216.4 96.1% 79.8%; /* Royal Blue/30 #9ac1fd */
+
+      /* Charts (chart-3 and chart-5 also colour the lilac and coral badges) */
+      --chart-1: 185 73% 45.1%; /* Aqua/40 #1fb9c7 */
+      --chart-2: 217.7 95.9% 71.4%; /* Royal Blue/40 #70a4fc */
+      --chart-3: 261.1 73.4% 74.9%; /* Frosty Lilac/40 #b190ee */
+      --chart-4: 72.2 73.9% 40.6%; /* Lime/40 #95b41b */
+      --chart-5: 349.3 71.8% 70.8%; /* Bright Coral/40 #ea7f92 */
+      --chart-6: 214.3 12.7% 21.6%; /* Gray/85 #30363e */
+
+      /* Side nav */
+      --sidebar: 220 25% 4.7%; /* Gray/100 #090b0f */
+      --sidebar-accent: 192.9 92.7% 10.8%; /* Aqua/95 #022a35 */
+      --sidebar-accent-foreground: 210 25% 98.4%; /* Gray/2_5 #fafbfc */
+
+      /* Tints are 3% stronger in dark mode */
+      --tint-shift: 0.03;
     }
   # Base64-encoded logo files (binaryData). Override default logos.
   # See docs/CUSTOMIZATION.md for an example.

@@ -256,6 +256,8 @@ The chart ships with a default Studio theme and default logos, so branding works
 
 To restyle the theme, override `studio.themeCss`. The value replaces the complete `theme.css` file, and Studio has no fallback for a missing variable. Start from the default `studio.themeCss` in `values.yaml` and keep every variable. After a chart upgrade, add the variables that the new default adds.
 
+The `:root` block holds the light colors and the `.dark` block the dark colors. Keep `.dark` after `:root`. Without a `.dark` block, Studio stays in light mode.
+
 ```yaml
 studio:
   themeCss: |
@@ -263,11 +265,16 @@ studio:
       --primary: 188.2 81.1% 24.9%;
       /* ...every other variable from the default studio.themeCss... */
     }
+
+    .dark {
+      --primary: 189.8 86% 19.6%;
+      /* ...every other variable from the default .dark block... */
+    }
 ```
 
-Each variable is documented in [Theme Customization](https://docs.tokenvisor.ai/Guide-for-Platform-Admins/studio-customization/theme-customization/).
+Each variable and the dark mode are documented in [Theme Customization](https://docs.tokenvisor.ai/Guide-for-Platform-Admins/studio-customization/theme-customization/).
 
-To override default logos, put the overrides in their own values file. Override only the logos you want to change; the format is base64 of the SVG (`base64 -w 0 <ICON>.svg`):
+To override default logos, put the overrides in their own values file. In dark mode, the Studio side navigation shows `icon-landscape-auth.svg`, so use light-colored artwork for it. Override only the logos you want to change; the format is base64 of the SVG (`base64 -w 0 <ICON>.svg`):
 
 ```bash
 cat > values.studio-logos.yaml <<'YAML'
