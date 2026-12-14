@@ -1,22 +1,23 @@
-# Minimal override for seaweedfs-csi-driver chart 0.2.30.
+# Minimal override for seaweedfs-csi-driver chart 0.2.49.
 #
 # This file expects the SeaweedFS chart to have already created
-# <release>-security-config with security.toml. Keep the ConfigMap name and
-# namespace aligned with the SeaweedFS release. The ConfigMap contains the
-# Filer JWT keys; do not copy keys into this committed values file.
+# <release>-security-config Secret with security.toml. Keep the Secret name and
+# namespace aligned with the SeaweedFS release. The Secret contains the Filer
+# JWT keys; do not copy keys into this committed values file.
 #
 # Install or upgrade after applying seaweedfs-s3-values.yaml:
 #   helm upgrade --install seaweedfs-csi-driver \
 #     seaweedfs-csi-driver/seaweedfs-csi-driver \
 #     --namespace seaweedfs --create-namespace \
-#     --version 0.2.30 \
+#     --version 0.2.49 \
 #     -f k8s/manifest/seaweedfs-csi-values.yaml
 
 seaweedfsFiler: "seaweedfs-filer-client.seaweedfs:8888"
 
 security:
   enabled: true
-  existingConfigMap: seaweedfs-security-config
+  existingConfigMap: ""
+  existingSecret: seaweedfs-security-config
 
 # Existing mounts must be drained before these pods are replaced. OnDelete
 # makes a Helm upgrade update the templates without restarting live mounts.
@@ -25,5 +26,6 @@ mountService:
     type: OnDelete
 
 node:
+  mountStateDir: /csi/mount-state
   updateStrategy:
     type: OnDelete

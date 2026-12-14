@@ -3,7 +3,8 @@ set -euo pipefail
 
 umask 077
 kubectl create namespace seaweedfs --dry-run=client -o yaml | kubectl apply -f -
-if kubectl -n seaweedfs get configmap seaweedfs-security-config >/dev/null 2>&1; then
+if kubectl -n seaweedfs get secret seaweedfs-security-config >/dev/null 2>&1 \
+  || kubectl -n seaweedfs get configmap seaweedfs-security-config >/dev/null 2>&1; then
   printf '%s\n' 'seaweedfs-security-config already exists; refusing to replace its JWT keys' >&2
   exit 1
 fi
@@ -22,7 +23,7 @@ key = "$filer_write_key"
 key = "$filer_read_key"
 EOF
 
-kubectl -n seaweedfs create configmap seaweedfs-security-config \
+kubectl -n seaweedfs create secret generic seaweedfs-security-config \
   --from-file=security.toml="$security_file" \
   --dry-run=client -o yaml | \
   kubectl label --local -f - \
@@ -36,4 +37,4 @@ kubectl -n seaweedfs create configmap seaweedfs-security-config \
   -o yaml | \
   kubectl create -f -
 
-printf '%s\n' 'Pre-seeded seaweedfs/seaweedfs-security-config with Filer JWT keys.'
+printf '%s\n' 'Pre-seeded seaweedfs/seaweedfs-security-config Secret with Filer JWT keys.'

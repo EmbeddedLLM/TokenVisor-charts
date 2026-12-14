@@ -111,8 +111,8 @@ Replication also needs an operational repair process. SeaweedFS does not automat
 
 The bundled path installs these pinned upstream charts with `helm upgrade --install`:
 
-- `seaweedfs/seaweedfs` `4.39.0`, with the authenticated Filer S3 gateway and both Filer HTTP JWT directions enabled; the audit bucket is created by the chart hook;
-- `seaweedfs-csi-driver/seaweedfs-csi-driver` `0.2.30`, configured to mount the same Filer JWT `security.toml`.
+- `seaweedfs/seaweedfs` `4.57.0`, with the authenticated Filer S3 gateway and both Filer HTTP JWT directions enabled; the audit bucket is created by the chart hook;
+- `seaweedfs-csi-driver/seaweedfs-csi-driver` `0.2.49`, configured to mount the same Filer JWT `security.toml` Secret.
 
 It writes `.local/seaweedfs-values.yaml`, `.local/seaweedfs-csi-values.yaml`, and the helper-owned `.local/seaweedfs-s3-config-secret.yaml` in addition to the audit configuration files. The generated SeaweedFS values include the complete topology and hostPath node placement, so a later `storage audit-s3 --apply` reuses them without repeating the questionnaire. The two generated Secret files have mode `0600`.
 
@@ -120,11 +120,7 @@ The helper creates a small ConfigMap ownership marker before its first bundled i
 
 ### Chart version and upgrades
 
-The bundled prerequisite pins `seaweedfs/seaweedfs` chart `4.39.0`. This is a fresh-install pin, not a blanket in-place upgrade recommendation for an existing SeaweedFS cluster.
-
-The `4.16.0` chart used replication and monitoring values directly under `global`; `4.39.0` nests them under `global.seaweedfs`. The helper renders the `4.39.0` layout. Applying old values to the new chart can silently leave master and filer replication at `000`.
-
-Before upgrading an existing `4.16.0` release, take a backup or storage snapshot of master and filer data, save `helm get values <release> -n <namespace>`, run a reviewed `helm upgrade --dry-run --debug`, and perform the actual upgrade with `--wait`. Upgrade the SeaweedFS chart separately from the CSI driver, then verify authenticated S3 bucket access.
+The `4.39.0` server and `0.2.30` CSI pair is the legacy baseline. See the [SeaweedFS upgrade and rollout notes in PR #900](https://github.com/EmbeddedLLM/TokenVisor/pull/900) before upgrading an existing deployment.
 
 ### Filer HTTP JWT authentication
 
@@ -141,7 +137,7 @@ global:
 
 `filerRead` protects Filer HTTP `GET` and `HEAD` requests. `filerWrite` protects Filer HTTP `POST`, `PUT`, and `DELETE` requests. These settings do not enable SeaweedFS volume JWTs, gRPC TLS, or network policy. Normal CSI provisioning and mount operations use Filer gRPC and remain independent of Filer HTTP JWTs.
 
-The SeaweedFS chart stores `security.toml` in the release-owned `<release>-security-config` ConfigMap. The chart can generate a key when that ConfigMap does not exist, but committed values files must never contain real keys. The prerequisite helper creates distinct, high-entropy read and write keys, preserves them across reruns, and keeps the ConfigMap stable across upgrades. The same ConfigMap is the input to the optional CSI update below.
+The current SeaweedFS chart stores `security.toml` in the release-owned `<release>-security-config` Secret. The chart can generate a key when that Secret does not exist, but committed values files must never contain real keys. The prerequisite helper creates distinct, high-entropy read and write keys and preserves them across reruns. It can also read the legacy ConfigMap used by older releases.
 
 For an existing helper-managed SeaweedFS installation, enable authentication with the SeaweedFS-only migration:
 
@@ -149,11 +145,11 @@ For an existing helper-managed SeaweedFS installation, enable authentication wit
 ./bin/tokenvisor-prereqs storage seaweedfs-auth --apply
 ```
 
-The command upgrades only the SeaweedFS release, waits for the Helm rollout, and checks that both signing-key sections remain present. It does not update or restart CSI. Existing and new CSI-backed PVCs remain usable; the CSI mount service temporarily falls back to ordinary chunk copying until it is given the write key. Treat the SeaweedFS rollout as a short storage maintenance window because each Filer pod must restart to read the new `security.toml`.
+The command upgrades only the SeaweedFS release, waits for the Helm rollout, and checks that both signing-key sections remain present. It does not update CSI. Existing and new CSI-backed PVCs remain usable; the CSI mount service temporarily falls back to ordinary chunk copying until it is given the write key.
 
 #### Read-only consumer handoff
 
-Consumers such as Oyster need only the Filer read key. The helper's handoff must create or render a namespace-local Secret containing the read key, for example in the Oyster namespace. Do not grant Oyster access to the shared SeaweedFS ConfigMap and do not copy the write key into the consumer Secret. Keep the generated Secret out of Git and apply it with the same secret-manager workflow used for other deployment credentials. Repeat the handoff only when the TokenVisor-owned key is intentionally rotated.
+Consumers such as Oyster need only the Filer read key. Give each consumer a namespace-local Secret containing that key. Keep the generated Secret in the deployment secret manager. Repeat the handoff when the TokenVisor-owned read key rotates.
 
 For the standard Oyster namespace and Secret name:
 
@@ -164,32 +160,21 @@ For the standard Oyster namespace and Secret name:
   --apply
 ```
 
-Use a different namespace or Secret name when another consumer contract requires it. The command reads the key from the TokenVisor-owned ConfigMap and creates only the read-key Secret; it does not expose the write key.
+Use a different namespace or Secret name when another consumer contract requires it. The command reads the key from the TokenVisor-owned Secret, or from a legacy ConfigMap, and creates only the read-key Secret; it does not expose the write key.
 
 #### Optional CSI update
 
-After Filer authentication is verified, the CSI chart can be updated separately:
+After Filer authentication is verified, update the CSI authentication reference separately:
 
 ```bash
 ./bin/tokenvisor-prereqs storage seaweedfs-csi-auth --apply
 ```
 
-This points the CSI chart at the existing `<release>-security-config` ConfigMap. It does not automatically restart the node or mount DaemonSets: both use `updateStrategy.type: OnDelete` so that a Helm update changes their templates while existing pods keep running. The controller Deployment normally rolls automatically. On a single-node cluster, its required anti-affinity can leave the replacement Pending. Finish the node procedure and uncordon the node first; if the old controller is healthy and the new one is still Pending, delete only the old pod by its exact name and wait for the Deployment rollout. Do not delete controller pods with a label selector because it could select both pods.
+This updates the installed CSI chart's authentication reference without changing its chart version. The node and mount DaemonSets use `OnDelete`, so this command does not replace their existing Pods. See [Chart version and upgrades](#chart-version-and-upgrades) before changing the CSI chart version.
 
-The helper reports the nodes and workloads that still use the old CSI pods. Use this safe per-node procedure for each affected node:
+#### Key rotation
 
-1. Update the CSI release and confirm that Filer authentication is healthy.
-2. If the node has no SeaweedFS PVC consumers, cordon it, delete its CSI mount and node DaemonSet pods, wait for replacement pods to become Ready, then uncordon it.
-3. Otherwise, cordon or taint the node and evict or stop every workload using a SeaweedFS PVC on that node. Wait for the mounts to be released before touching CSI pods.
-4. Delete the `seaweedfs-csi-driver-mount` pod on the node and wait for its replacement to become Ready.
-5. Delete the `seaweedfs-csi-driver-node` pod on the node and wait for its replacement to become Ready.
-6. Recreate or reschedule the workloads, verify existing PVC data, and uncordon the node.
-
-Repeat the procedure on every node. On a single-node cluster this requires workload downtime. Do not ask the helper to evict arbitrary application pods; the operator must choose the disruption and respect workload-specific PodDisruptionBudgets and scheduling constraints. The CSI update restores authenticated `copy_file_range` optimization; it is not required for ordinary PVC read, write, create, or delete behavior.
-
-#### Rollback and key rotation
-
-Before migration, save the SeaweedFS Helm values and securely back up the signing ConfigMap. A rollback to the pre-authentication Helm revision disables Filer HTTP authentication and may render the signing sections out of the chart-managed ConfigMap, so do not describe it as a key-preserving operation. If the optional CSI update has already been completed, roll back CSI first and drain/recreate its affected node and mount pods before rolling back SeaweedFS. Verify PVC and S3 access after each step. Key rotation is a coordinated maintenance operation: back up and update the SeaweedFS ConfigMap, roll SeaweedFS, refresh the consumer read-key Secret, and then perform the optional drained CSI update.
+For key rotation, back up and update the signing Secret, roll SeaweedFS, refresh consumer read-key Secrets, then update the CSI authentication reference. Older releases may still store `security.toml` in a ConfigMap; keep the existing key values when migrating that configuration.
 
 ## Optional: SeaweedFS RWX model storage
 
@@ -220,7 +205,7 @@ When neither the PV nor the StorageClass specifies replication, the CSI driver o
 
 The default `seaweedfs-storage` StorageClass does not specify replication, so dynamically provisioned volumes inherit the cluster default. Dynamic provisioning is not equivalent to the model PVs generated by this helper, however: each dynamically provisioned PVC normally gets its own SeaweedFS path and collection. The static model PVs deliberately point the TokenVisor and SkyPilot claims at the same `/shared_hf_repo` path across two namespaces.
 
-This behavior is present in the pinned CSI driver `v1.4.24` and remains unchanged in `v1.4.26`. See the upstream [`v1.4.24` mount argument construction](https://github.com/seaweedfs/seaweedfs-csi-driver/blob/v1.4.24/pkg/driver/mounter.go), [`v1.4.24` dynamic-volume handling](https://github.com/seaweedfs/seaweedfs-csi-driver/blob/v1.4.24/pkg/driver/controllerserver.go), and [`v1.4.26` mount implementation](https://github.com/seaweedfs/seaweedfs-csi-driver/blob/v1.4.26/pkg/driver/mounter.go).
+The pinned CSI driver `v1.4.42` uses this behavior. See the upstream [mount arguments](https://github.com/seaweedfs/seaweedfs-csi-driver/blob/v1.4.42/pkg/driver/mounter.go#L232-L306) and [dynamic-volume parameters](https://github.com/seaweedfs/seaweedfs-csi-driver/blob/v1.4.42/pkg/driver/controllerserver.go#L112-L156).
 
 ## Advanced reference examples
 
@@ -303,7 +288,7 @@ The in-cluster endpoint is `http://<release>-s3.<namespace>.svc.cluster.local:83
 
 ### Manual Filer JWT key pre-seeding
 
-The upstream chart's fallback key is intended for development and is shorter than the 32-byte minimum used by the prerequisite helper. For a manual fresh install, pre-seed the Helm-owned ConfigMap with distinct 32-byte keys before installing either chart. This shell flow keeps the keys in a `0600` temporary file and never places them in a committed values file:
+The upstream chart's fallback key is for development. For a manual fresh install, pre-seed its Helm-owned Secret with distinct 32-byte keys. This keeps key material out of committed values files and fails if a signing resource already exists.
 
 ```bash
 set -euo pipefail
@@ -312,10 +297,15 @@ NAMESPACE=seaweedfs
 SECURITY_CONFIG="${RELEASE}-security-config"
 umask 077
 SECURITY_FILE="$(mktemp)"
-CONFIGMAP_FILE="$(mktemp)"
-trap 'rm -f "$SECURITY_FILE" "$CONFIGMAP_FILE" "$CONFIGMAP_FILE.labeled" "$CONFIGMAP_FILE.annotated"' EXIT
+SECRET_FILE="$(mktemp)"
+trap 'rm -f "$SECURITY_FILE" "$SECRET_FILE" "$SECRET_FILE.labeled" "$SECRET_FILE.annotated"' EXIT
 
 kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
+if kubectl -n "$NAMESPACE" get secret "$SECURITY_CONFIG" >/dev/null 2>&1 \
+  || kubectl -n "$NAMESPACE" get configmap "$SECURITY_CONFIG" >/dev/null 2>&1; then
+  printf '%s\n' "${SECURITY_CONFIG} already exists; refusing to replace its JWT keys" >&2
+  exit 1
+fi
 read_key="$(openssl rand -hex 32)"
 write_key="$(openssl rand -hex 32)"
 while [ "$read_key" = "$write_key" ]; do
@@ -328,37 +318,37 @@ key = "$write_key"
 key = "$read_key"
 EOF
 
-kubectl -n "$NAMESPACE" create configmap "$SECURITY_CONFIG" \
+kubectl -n "$NAMESPACE" create secret generic "$SECURITY_CONFIG" \
   --from-file=security.toml="$SECURITY_FILE" \
-  --dry-run=client -o yaml >"$CONFIGMAP_FILE"
-kubectl label --local -f "$CONFIGMAP_FILE" \
+  --dry-run=client -o yaml >"$SECRET_FILE"
+kubectl label --local -f "$SECRET_FILE" \
   app.kubernetes.io/managed-by=Helm \
   app.kubernetes.io/name=seaweedfs \
   app.kubernetes.io/instance="$RELEASE" \
-  -o yaml >"$CONFIGMAP_FILE.labeled"
-kubectl annotate --local -f "$CONFIGMAP_FILE.labeled" \
+  -o yaml >"$SECRET_FILE.labeled"
+kubectl annotate --local -f "$SECRET_FILE.labeled" \
   meta.helm.sh/release-name="$RELEASE" \
   meta.helm.sh/release-namespace="$NAMESPACE" \
-  -o yaml >"$CONFIGMAP_FILE.annotated"
-kubectl apply -f "$CONFIGMAP_FILE.annotated"
+  -o yaml >"$SECRET_FILE.annotated"
+kubectl apply -f "$SECRET_FILE.annotated"
 ```
 
 Then, from the repository root, install SeaweedFS with [`seaweedfs-s3-values.yaml`](../../../k8s/manifest/seaweedfs-s3-values.yaml), which enables both JWT directions, followed by the matching CSI override:
 
 ```bash
-helm upgrade --install "$RELEASE" seaweedfs/seaweedfs \
-  --namespace "$NAMESPACE" --create-namespace --version 4.39.0 \
+helm upgrade --install seaweedfs seaweedfs/seaweedfs \
+  --namespace seaweedfs --create-namespace --version 4.57.0 \
   -f k8s/manifest/seaweedfs-s3-values.yaml
 helm upgrade --install seaweedfs-csi-driver seaweedfs-csi-driver/seaweedfs-csi-driver \
-  --namespace "$NAMESPACE" --create-namespace --version 0.2.30 \
+  --namespace seaweedfs --create-namespace --version 0.2.49 \
   -f k8s/manifest/seaweedfs-csi-values.yaml
 ```
 
-The CSI values reference the same `${SECURITY_CONFIG}` ConfigMap. Back up the ConfigMap securely; losing or replacing either key invalidates clients that still use it. Prefer the prerequisite helper for production installs because it performs this key lifecycle and Helm ownership setup idempotently.
+The CSI values reference the same `seaweedfs-security-config` Secret. They configure both DaemonSets with `OnDelete` and set `node.mountStateDir: /csi/mount-state` for mount journaling. Back up the Secret securely; losing or replacing either key invalidates clients that still use it. Prefer the prerequisite helper for production installs because it performs this key lifecycle and Helm ownership setup idempotently.
 
 ## Operational notes
 
 - The generated bundled configuration is single-replica by default. It is suitable for a simple deployment, not a production durability topology by itself.
 - For a replicated SeaweedFS deployment, choose volume count, rack/data-center labels, replication placement, filer metadata backend, and backup strategy explicitly before adoption.
 - SeaweedFS chart metrics are enabled in the bundled values. The TokenVisor platform prerequisite installs the `ServiceMonitor` CRD needed for chart-created monitors.
-- The CSI driver uses `node.updateStrategy.type=OnDelete`. Upgrade its node pods deliberately, particularly on a single-node cluster with mounted CSI volumes.
+- Both CSI DaemonSets use `OnDelete`; existing Pods stay in place until replaced.

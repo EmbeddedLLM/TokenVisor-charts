@@ -1,4 +1,4 @@
-# Basic SeaweedFS S3 installation values for chart seaweedfs/seaweedfs 4.39.0.
+# Basic SeaweedFS S3 installation values for chart seaweedfs/seaweedfs 4.57.0.
 #
 # This is a Helm values file, not a manifest for `kubectl apply`.
 #
@@ -13,7 +13,7 @@
 #   helm repo update seaweedfs
 #   helm upgrade --install seaweedfs seaweedfs/seaweedfs \
 #     --namespace seaweedfs --create-namespace \
-#     --version 4.39.0 \
+#     --version 4.57.0 \
 #     -f k8s/manifest/seaweedfs-s3-values.yaml
 #
 # The S3 endpoint inside the cluster is:
@@ -30,7 +30,7 @@ global:
     enableReplication: true
     replicationPlacement: "000"
     # Protect both Filer HTTP reads and writes. Before the initial install, run
-    # ./seaweedfs-jwt-preseed.sh to create distinct keys outside this file.
+    # ./seaweedfs-jwt-preseed.sh to create distinct keys in the chart-owned Secret.
     securityConfig:
       jwtSigning:
         filerWrite: true
