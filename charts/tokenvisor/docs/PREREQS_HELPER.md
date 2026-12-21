@@ -338,8 +338,8 @@ Defaults:
 
 - Helm release: `skypilot`
 - namespace: `skypilot`
-- chart version: `0.12.0`
-- image: `ghcr.io/embeddedllm/skypilot:v0.12.0-ellm.20261118.4`
+- chart version: `0.14.3`
+- image: `ghcr.io/embeddedllm/skypilot:v0.14.3-ellm.20261218.1`
 - storage class: `openebs-three-replica`
 
 Customize common settings:

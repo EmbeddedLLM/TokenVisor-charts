@@ -106,7 +106,7 @@ kubectl apply -f skypilot-repo-secret.yaml -n skypilot
 
 helm repo add skypilot https://helm.skypilot.co
 helm repo update
-helm upgrade --install skypilot skypilot/skypilot --version 0.12.0 --namespace skypilot -f skypilot-helm-values.yaml
+helm upgrade --install skypilot skypilot/skypilot --version 0.14.3 --namespace skypilot -f skypilot-helm-values.yaml
 
 ### INSTALL CloudnativePG ###
 helm repo add cnpg https://cloudnative-pg.github.io/charts

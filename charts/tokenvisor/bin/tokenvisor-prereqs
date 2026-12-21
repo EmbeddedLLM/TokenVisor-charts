@@ -3273,9 +3273,9 @@ run_skypilot() {
   local assume_yes=0
   local namespace="${SKYPILOT_NAMESPACE}"
   local release_name="skypilot"
-  local chart_version="0.12.0"
+  local chart_version="0.14.3"
   local storage_class="openebs-three-replica"
-  local image="ghcr.io/embeddedllm/skypilot:v0.12.0-ellm.20261118.4"
+  local image="ghcr.io/embeddedllm/skypilot:v0.14.3-ellm.20261218.1"
   local output="${LOCAL_DIR}/skypilot-values.yaml"
 
   while [ "$#" -gt 0 ]; do
