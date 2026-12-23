@@ -32,9 +32,7 @@ data:
   EMU_PRESIDIO_ANALYZER_URL: "http://presidio-analyzer.tokenvisor.svc.cluster.local:3000"
   EMU_PRESIDIO_ANONYMIZER_URL: "http://presidio-anonymizer.tokenvisor.svc.cluster.local:3000"
   SERVICE_NAME: "emu"
-  OTEL_INSTRUMENTATION_HTTP_CAPTURE_HEADERS_SERVER_REQUEST: "X-.*"
   OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION: base2_exponential_bucket_histogram
-  OTEL_PYTHON_FASTAPI_EXCLUDED_URLS: "api/health"
   HF_HOME: "/hf_repo"
 ---
 apiVersion: v1

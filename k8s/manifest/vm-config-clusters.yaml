@@ -86,13 +86,13 @@ spec:
 
           - match: '{__name__=~"http.+_bucket"}'
             interval: 1m
-            without: [service.instance.id, http.server_name, http.host]
+            without: [service.instance.id, http.host]
             outputs: [total]
             keep_metric_names: true
 
           - match: '{__name__=~"http.+_(count|sum)"}'
             interval: 1m
-            without: [service.instance.id, http.server_name, http.host]
+            without: [service.instance.id, http.host]
             outputs: [total]
             keep_metric_names: true
 
@@ -124,7 +124,7 @@ spec:
 
           - match: "http.server.active_requests"
             interval: 1m
-            without: [service.instance.id, http.server_name, http.host]
+            without: [service.instance.id]
             outputs: [total]
             keep_metric_names: true
 

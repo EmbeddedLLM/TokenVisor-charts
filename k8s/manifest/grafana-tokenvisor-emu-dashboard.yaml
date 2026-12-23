@@ -195,14 +195,14 @@ spec:
             "legend": { "show": true },
             "rowsFrame": { "layout": "auto" },
             "tooltip": { "mode": "single", "showColorScale": false, "yHistogram": false },
-            "yAxis": { "axisPlacement": "left", "reverse": false, "unit": "ms" }
+            "yAxis": { "axisPlacement": "left", "reverse": false, "unit": "s" }
           },
           "pluginVersion": "11.3.0",
           "targets": [
             {
               "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "${datasource}" },
               "editorMode": "code",
-              "expr": "prometheus_buckets(sum(rate(http.server.duration_bucket{service.name=~\"$service\", http.target=~\"$route\"}[5m])) by(vmrange))",
+              "expr": "prometheus_buckets(sum(rate(http.server.request.duration_bucket{service.name=~\"$service\", http.route=~\"$route\"}[5m])) by(vmrange))",
               "format": "heatmap",
               "instant": false,
               "legendFormat": "__auto",
@@ -254,21 +254,21 @@ spec:
             {
               "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "${datasource}" },
               "editorMode": "code",
-              "expr": "sum(rate(http.server.duration_count{service.name=~\"$service\", http.target=~\"$route\"}[1m]))",
+              "expr": "sum(rate(http.server.request.duration_count{service.name=~\"$service\", http.route=~\"$route\"}[1m]))",
               "legendFormat": "RPS",
               "refId": "A"
             },
             {
               "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "${datasource}" },
               "editorMode": "code",
-              "expr": "sum(rate(http.server.duration_count{service.name=~\"$service\", http.target=~\"$route\", http.status_code=~\"4..\"}[1m]))\n/\nsum(rate(http.server.duration_count{service.name=~\"$service\", http.target=~\"$route\"}[1m]))",
+              "expr": "sum(rate(http.server.request.duration_count{service.name=~\"$service\", http.route=~\"$route\", http.response.status_code=~\"4..\"}[1m]))\n/\nsum(rate(http.server.request.duration_count{service.name=~\"$service\", http.route=~\"$route\"}[1m]))",
               "legendFormat": "4xx %",
               "refId": "B"
             },
             {
               "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "${datasource}" },
               "editorMode": "code",
-              "expr": "sum(rate(http.server.duration_count{service.name=~\"$service\", http.target=~\"$route\", http.status_code=~\"5..\"}[1m]))\n/\nsum(rate(http.server.duration_count{service.name=~\"$service\", http.target=~\"$route\"}[1m]))",
+              "expr": "sum(rate(http.server.request.duration_count{service.name=~\"$service\", http.route=~\"$route\", http.response.status_code=~\"5..\"}[1m]))\n/\nsum(rate(http.server.request.duration_count{service.name=~\"$service\", http.route=~\"$route\"}[1m]))",
               "legendFormat": "5xx %",
               "refId": "C"
             }
@@ -304,7 +304,7 @@ spec:
             },
             {
               "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "${datasource}" },
-              "expr": "sum(rate(http.server.duration_sum{service.name=~\"$service\"}[1m]))",
+              "expr": "sum(rate(http.server.request.duration_sum{service.name=~\"$service\"}[1m]))",
               "legendFormat": "predicted",
               "refId": "B"
             }
@@ -644,7 +644,7 @@ spec:
           "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "${datasource}" },
           "description": "Service latency percentiles by route.",
           "fieldConfig": {
-            "defaults": { "color": { "mode": "palette-classic" }, "mappings": [], "thresholds": { "mode": "absolute", "steps": [{ "color": "green" }] }, "unit": "ms" },
+            "defaults": { "color": { "mode": "palette-classic" }, "mappings": [], "thresholds": { "mode": "absolute", "steps": [{ "color": "green" }] }, "unit": "s" },
             "overrides": []
           },
           "gridPos": { "h": 8, "w": 12, "x": 0, "y": 37 },
@@ -658,22 +658,22 @@ spec:
             {
               "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "${datasource}" },
               "editorMode": "code",
-              "expr": "histogram_quantile(0.50,\n  prometheus_buckets(\n    sum by (vmrange, http.method, http.target) (\n      rate(http.server.duration_bucket{service.name=~\"$service\", http.target=~\"$route\"}[5m])\n    )\n  )\n)",
-              "legendFormat": "p50 {{http.method}} {{http.target}}",
+              "expr": "histogram_quantile(0.50,\n  prometheus_buckets(\n    sum by (vmrange, http.request.method, http.route) (\n      rate(http.server.request.duration_bucket{service.name=~\"$service\", http.route=~\"$route\"}[5m])\n    )\n  )\n)",
+              "legendFormat": "p50 {{http.request.method}} {{http.route}}",
               "refId": "A"
             },
             {
               "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "${datasource}" },
               "editorMode": "code",
-              "expr": "histogram_quantile(0.95,\n  prometheus_buckets(\n    sum by (vmrange, http.method, http.target) (\n      rate(http.server.duration_bucket{service.name=~\"$service\", http.target=~\"$route\"}[5m])\n    )\n  )\n)",
-              "legendFormat": "p95 {{http.method}} {{http.target}}",
+              "expr": "histogram_quantile(0.95,\n  prometheus_buckets(\n    sum by (vmrange, http.request.method, http.route) (\n      rate(http.server.request.duration_bucket{service.name=~\"$service\", http.route=~\"$route\"}[5m])\n    )\n  )\n)",
+              "legendFormat": "p95 {{http.request.method}} {{http.route}}",
               "refId": "B"
             },
             {
               "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "${datasource}" },
               "editorMode": "code",
-              "expr": "histogram_quantile(0.99,\n  prometheus_buckets(\n    sum by (vmrange, http.method, http.target) (\n      rate(http.server.duration_bucket{service.name=~\"$service\", http.target=~\"$route\"}[5m])\n    )\n  )\n)",
-              "legendFormat": "p99 {{http.method}} {{http.target}}",
+              "expr": "histogram_quantile(0.99,\n  prometheus_buckets(\n    sum by (vmrange, http.request.method, http.route) (\n      rate(http.server.request.duration_bucket{service.name=~\"$service\", http.route=~\"$route\"}[5m])\n    )\n  )\n)",
+              "legendFormat": "p99 {{http.request.method}} {{http.route}}",
               "refId": "C"
             }
           ],
@@ -709,64 +709,12 @@ spec:
     
         {
           "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "${datasource}" },
-          "description": "Server egress throughput (bytes/sec).",
-          "fieldConfig": {
-            "defaults": { "color": { "mode": "palette-classic" }, "unit": "Bps" },
-            "overrides": []
-          },
-          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 45 },
-          "id": 15,
-          "options": {
-            "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
-            "tooltip": { "mode": "multi", "sort": "desc" }
-          },
-          "pluginVersion": "11.3.0",
-          "targets": [
-            {
-              "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "${datasource}" },
-              "expr": "sum(rate(http.server.response.size_sum{service.name=~\"$service\", http.target=~\"$route\"}[1m]))",
-              "legendFormat": "throughput",
-              "refId": "A"
-            }
-          ],
-          "title": "Response Throughput",
-          "type": "timeseries"
-        },
-    
-        {
-          "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "${datasource}" },
-          "description": "Average response size by route (bytes).",
-          "fieldConfig": {
-            "defaults": { "color": { "mode": "palette-classic" }, "unit": "bytes" },
-            "overrides": []
-          },
-          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 45 },
-          "id": 16,
-          "options": {
-            "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
-            "tooltip": { "mode": "multi", "sort": "desc" }
-          },
-          "pluginVersion": "11.3.0",
-          "targets": [
-            {
-              "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "${datasource}" },
-              "expr": "sum by (http.target) (rate(http.server.response.size_sum{service.name=~\"$service\"}[5m]))\n/\nsum by (http.target) (rate(http.server.response.size_count{service.name=~\"$service\"}[5m]))",
-              "legendFormat": "{{http.target}}",
-              "refId": "A"
-            }
-          ],
-          "title": "Average Response Size (by route)",
-          "type": "timeseries"
-        },
-    
-        {
-          "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "${datasource}" },
           "description": "Top 10 slowest endpoints by p95 (current window).",
           "fieldConfig": {
-            "defaults": { "color": { "mode": "palette-classic" }, "unit": "ms" },
+            "defaults": { "color": { "mode": "palette-classic" }, "unit": "s" },
             "overrides": []
           },
-          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 53 },
+          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 45 },
           "id": 17,
           "options": {
             "displayMode": "gradient",
@@ -781,8 +729,8 @@ spec:
             {
               "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "${datasource}" },
               "editorMode": "code",
-              "expr": "topk(10, histogram_quantile(0.95,\n  prometheus_buckets(\n    sum by (vmrange, http.method, http.target) (\n      rate(http.server.duration_bucket{service.name=~\"$service\"}[5m])\n    )\n  )\n))",
-              "legendFormat": "{{http.method}} {{http.target}}",
+              "expr": "topk(10, histogram_quantile(0.95,\n  prometheus_buckets(\n    sum by (vmrange, http.request.method, http.route) (\n      rate(http.server.request.duration_bucket{service.name=~\"$service\"}[5m])\n    )\n  )\n))",
+              "legendFormat": "{{http.request.method}} {{http.route}}",
               "instant": true,
               "refId": "A"
             }
@@ -842,7 +790,7 @@ spec:
             "multi": true,
             "name": "service",
             "options": [],
-            "query": "label_values(http.server.duration_count, service.name)",
+            "query": "label_values(http.server.request.duration_count, service.name)",
             "refresh": 1,
             "type": "query"
           },
@@ -851,11 +799,11 @@ spec:
             "current": { "text": ["All"], "value": ["$__all"] },
             "datasource": { "type": "victoriametrics-metrics-datasource", "uid": "${datasource}" },
             "includeAll": true,
-            "label": "Route (http.target)",
+            "label": "Route (http.route)",
             "multi": true,
             "name": "route",
             "options": [],
-            "query": "label_values(http.server.duration_count{service.name=~\"$service\"}, http.target)",
+            "query": "label_values(http.server.request.duration_count{service.name=~\"$service\"}, http.route)",
             "refresh": 1,
             "type": "query"
           }
