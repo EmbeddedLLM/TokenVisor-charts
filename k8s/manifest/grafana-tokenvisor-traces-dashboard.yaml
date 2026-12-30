@@ -7,406 +7,23 @@ spec:
   instanceSelector:
     matchLabels:
       dashboards: tokenvisor-grafana
-  json: >
+  json: |
     {
       "annotations": {
-        "list": [
-          {
-            "builtIn": 1,
-            "datasource": {
-              "type": "grafana-clickhouse-datasource",
-              "uid": "${datasource}"
-            },
-            "enable": true,
-            "hide": true,
-            "iconColor": "rgba(0, 211, 255, 1)",
-            "name": "Annotations & Alerts",
-            "target": {
-              "limit": 100,
-              "matchAny": false,
-              "tags": [],
-              "type": "dashboard"
-            },
-            "type": "dashboard"
-          }
-        ]
+        "list": []
       },
       "editable": true,
       "fiscalYearStartMonth": 0,
       "graphTooltip": 0,
-      "id": 13,
+      "id": null,
       "links": [],
       "panels": [
         {
-          "collapsed": false,
-          "gridPos": {
-            "h": 1,
-            "w": 24,
-            "x": 0,
-            "y": 0
-          },
-          "id": 9,
-          "panels": [],
-          "title": "Traces",
-          "type": "row"
-        },
-        {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
             "uid": "${datasource}"
           },
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "custom": {
-                "align": "auto",
-                "cellOptions": {
-                  "type": "auto"
-                },
-                "inspect": false
-              },
-              "mappings": [],
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  }
-                ]
-              }
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Trace ID"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 207
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "__value.raw",
-                        "url": "/d/8klBUGfVk/otel-traces?${__url_time_range}﻿&﻿${serviceName:queryparam}﻿&var-trace_id=${__value.raw}"
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Service Name"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 184
-                  },
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "title": "__value.raw",
-                        "url": "/d/8klBUGfVk/otel-traces?${__url_time_range}﻿&﻿${trace_id:queryparam}﻿&var-serviceName=${__value.raw}"
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Duration"
-                },
-                "properties": [
-                  {
-                    "id": "unit",
-                    "value": "ms"
-                  },
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "mode": "lcd",
-                      "type": "gauge",
-                      "valueDisplayMode": "text"
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "timestamp"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 216
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Service Tags"
-                },
-                "properties": [
-                  {
-                    "id": "custom.inspect",
-                    "value": true
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "timestamp"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 248
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "timestamp"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 234
-                  }
-                ]
-              }
-            ]
-          },
-          "gridPos": {
-            "h": 15,
-            "w": 12,
-            "x": 0,
-            "y": 1
-          },
-          "id": 4,
-          "options": {
-            "cellHeight": "sm",
-            "footer": {
-              "countRows": false,
-              "fields": "",
-              "reducer": [
-                "sum"
-              ],
-              "show": false
-            },
-            "showHeader": true,
-            "sortBy": [
-              {
-                "desc": true,
-                "displayName": "Duration"
-              }
-            ]
-          },
-          "pluginVersion": "11.3.0",
-          "targets": [
-            {
-              "datasource": {
-                "type": "grafana-clickhouse-datasource",
-                "uid": "${datasource}"
-              },
-              "editorType": "sql",
-              "format": 1,
-              "meta": {
-                "builderOptions": {
-                  "columns": [],
-                  "database": "tokenvisor_emu",
-                  "filters": [
-                    {
-                      "condition": "AND",
-                      "filterType": "custom",
-                      "key": "Timestamp",
-                      "operator": "WITH IN DASHBOARD TIME RANGE",
-                      "restrictToFields": [
-                        {
-                          "label": "Timestamp",
-                          "name": "Timestamp",
-                          "picklistValues": [],
-                          "type": "DateTime64(9)"
-                        }
-                      ],
-                      "type": "datetime"
-                    }
-                  ],
-                  "limit": 100,
-                  "mode": "list",
-                  "orderBy": [],
-                  "queryType": "table",
-                  "table": "tokenvisor_emu.emu_traces"
-                }
-              },
-              "pluginVersion": "4.0.6",
-              "queryType": "table",
-              "rawSql": "SELECT\r\n  min(Timestamp) as timestamp,\r\n  TraceId as `Trace ID`,\r\n  argMin(ServiceName, Timestamp) as `Service Name`,\r\n  sum(Duration)/1000000 as Duration\r\nFROM tokenvisor_emu.emu_traces\r\nWHERE\r\n  $__conditionalAll(TraceId IN (${trace_id:singlequote}),  $trace_id)\r\n  AND ServiceName IN (${serviceName:singlequote})\r\n  AND ServiceName != 'loadgenerator'\r\n  AND $__timeFilter(Timestamp)\r\nGROUP BY TraceId\r\nORDER BY Duration DESC\r\nLIMIT 100\r\n",
-              "refId": "A"
-            }
-          ],
-          "title": "Traces",
-          "type": "table"
-        },
-        {
-          "datasource": {
-            "type": "grafana-clickhouse-datasource",
-            "uid": "${datasource}"
-          },
-          "fieldConfig": {
-            "defaults": {},
-            "overrides": []
-          },
-          "gridPos": {
-            "h": 15,
-            "w": 12,
-            "x": 12,
-            "y": 1
-          },
-          "id": 6,
-          "options": {},
-          "pluginVersion": "11.3.0",
-          "targets": [
-            {
-              "builderOptions": {
-                "columns": [
-                  {
-                    "hint": "trace_id",
-                    "name": "TraceId"
-                  },
-                  {
-                    "hint": "trace_span_id",
-                    "name": "SpanId"
-                  },
-                  {
-                    "hint": "trace_parent_span_id",
-                    "name": "ParentSpanId"
-                  },
-                  {
-                    "hint": "trace_service_name",
-                    "name": "ServiceName"
-                  },
-                  {
-                    "hint": "trace_operation_name",
-                    "name": "SpanName"
-                  },
-                  {
-                    "hint": "time",
-                    "name": "Timestamp"
-                  },
-                  {
-                    "hint": "trace_duration_time",
-                    "name": "Duration"
-                  },
-                  {
-                    "hint": "trace_tags",
-                    "name": "SpanAttributes"
-                  },
-                  {
-                    "hint": "trace_service_tags",
-                    "name": "ResourceAttributes"
-                  }
-                ],
-                "database": "tokenvisor_emu",
-                "filters": [
-                  {
-                    "condition": "AND",
-                    "filterType": "custom",
-                    "hint": "time",
-                    "key": "",
-                    "operator": "WITH IN DASHBOARD TIME RANGE",
-                    "type": "datetime"
-                  },
-                  {
-                    "condition": "AND",
-                    "filterType": "custom",
-                    "hint": "trace_duration_time",
-                    "key": "",
-                    "operator": ">",
-                    "type": "UInt64",
-                    "value": 0
-                  },
-                  {
-                    "condition": "AND",
-                    "filterType": "custom",
-                    "hint": "trace_service_name",
-                    "key": "",
-                    "operator": "IS ANYTHING",
-                    "type": "string",
-                    "value": ""
-                  }
-                ],
-                "limit": 1000,
-                "meta": {
-                  "isTraceIdMode": true,
-                  "otelEnabled": true,
-                  "otelVersion": "latest",
-                  "traceDurationUnit": "nanoseconds",
-                  "traceId": "${trace_id}"
-                },
-                "mode": "list",
-                "orderBy": [
-                  {
-                    "default": true,
-                    "dir": "DESC",
-                    "hint": "time",
-                    "name": ""
-                  },
-                  {
-                    "default": true,
-                    "dir": "DESC",
-                    "hint": "trace_duration_time",
-                    "name": ""
-                  }
-                ],
-                "queryType": "traces",
-                "table": "emu_traces"
-              },
-              "datasource": {
-                "type": "grafana-clickhouse-datasource",
-                "uid": "${datasource}"
-              },
-              "editorType": "builder",
-              "format": 3,
-              "meta": {
-                "builderOptions": {
-                  "columns": [],
-                  "database": "",
-                  "limit": 100,
-                  "mode": "list",
-                  "queryType": "table",
-                  "table": ""
-                }
-              },
-              "pluginVersion": "4.0.6",
-              "queryType": "traces",
-              "rawSql": "WITH '${trace_id}' as trace_id, (SELECT min(Start) FROM \"tokenvisor_emu\".\"emu_traces_trace_id_ts\" WHERE TraceId = trace_id) as trace_start, (SELECT max(End) + 1 FROM \"tokenvisor_emu\".\"emu_traces_trace_id_ts\" WHERE TraceId = trace_id) as trace_end SELECT \"TraceId\" as traceID, \"SpanId\" as spanID, \"ParentSpanId\" as parentSpanID, \"ServiceName\" as serviceName, \"SpanName\" as operationName, \"Timestamp\" as startTime, multiply(\"Duration\", 0.000001) as duration, arrayMap(key -> map('key', key, 'value',\"SpanAttributes\"[key]), mapKeys(\"SpanAttributes\")) as tags, arrayMap(key -> map('key', key, 'value',\"ResourceAttributes\"[key]), mapKeys(\"ResourceAttributes\")) as serviceTags FROM \"tokenvisor_emu\".\"emu_traces\" WHERE traceID = trace_id AND startTime >= trace_start AND startTime <= trace_end AND ( Timestamp >= $__fromTime AND Timestamp <= $__toTime ) AND ( Duration > 0 ) ORDER BY Timestamp DESC, Duration DESC LIMIT 1000",
-              "refId": "A"
-            }
-          ],
-          "title": "Trace Details",
-          "type": "traces"
-        },
-        {
-          "datasource": {
-            "type": "grafana-clickhouse-datasource",
-            "uid": "${datasource}"
-          },
-          "description": "",
+          "description": "99th percentile duration of recorded server spans per service. Excludes client, internal and consumer spans.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -439,7 +56,7 @@ spec:
                 "spanNulls": false,
                 "stacking": {
                   "group": "A",
-                  "mode": "normal"
+                  "mode": "none"
                 },
                 "thresholdsStyle": {
                   "mode": "off"
@@ -464,10 +81,10 @@ spec:
             "overrides": []
           },
           "gridPos": {
-            "h": 9,
-            "w": 24,
+            "h": 8,
+            "w": 8,
             "x": 0,
-            "y": 16
+            "y": 0
           },
           "id": 7,
           "maxDataPoints": 50,
@@ -492,57 +109,13 @@ spec:
               },
               "editorType": "sql",
               "format": 0,
-              "meta": {
-                "builderOptions": {
-                  "aggregates": [
-                    {
-                      "aggregateType": "count",
-                      "column": ""
-                    }
-                  ],
-                  "columns": [
-                    {
-                      "hint": "time",
-                      "name": "Timestamp",
-                      "type": "DateTime64(9)"
-                    }
-                  ],
-                  "database": "tokenvisor_emu",
-                  "filters": [
-                    {
-                      "condition": "AND",
-                      "filterType": "custom",
-                      "hint": "time",
-                      "key": "Timestamp",
-                      "operator": "WITH IN DASHBOARD TIME RANGE",
-                      "restrictToFields": [
-                        {
-                          "label": "Timestamp",
-                          "name": "Timestamp",
-                          "picklistValues": [],
-                          "type": "DateTime64(9)"
-                        }
-                      ],
-                      "type": "datetime"
-                    }
-                  ],
-                  "groupBy": [
-                    "ServiceName"
-                  ],
-                  "limit": 10000,
-                  "mode": "trend",
-                  "orderBy": [],
-                  "queryType": "timeseries",
-                  "table": "tokenvisor_emu.emu_traces"
-                }
-              },
               "pluginVersion": "4.0.6",
               "queryType": "timeseries",
-              "rawSql": "SELECT\r\n  $__timeInterval(Timestamp) as time,\r\n  ServiceName,\r\n  quantile(0.99)(Duration)/1000000 AS p99\r\nFROM tokenvisor_emu.emu_traces\r\nWHERE\r\n  $__conditionalAll(TraceId IN (${trace_id:singlequote}),  $trace_id)\r\n  AND $__timeFilter(Timestamp)\r\n  AND ( Timestamp  >= $__fromTime AND Timestamp <= $__toTime )\r\n  AND ServiceName IN (${serviceName:singlequote})\r\n  AND ServiceName != 'loadgenerator'\r\nGROUP BY time, ServiceName\r\nORDER BY time ASC\r\nLIMIT 100000\r\n",
+              "rawSql": "SELECT\n  $__timeInterval(Timestamp) AS time,\n  ServiceName,\n  quantileTDigest(0.99)(Duration) / 1000000 AS p99\nFROM emu_traces\nWHERE\n  $__timeFilter(Timestamp)\n  AND $__conditionalAll(ServiceName IN (${serviceName:singlequote}), $serviceName)\n  AND SpanKind IN ('Server', 'SPAN_KIND_SERVER')\nGROUP BY time, ServiceName\nORDER BY time ASC\nLIMIT 100000",
               "refId": "A"
             }
           ],
-          "title": "Service Performance - p99",
+          "title": "Server request latency · p99",
           "type": "timeseries"
         },
         {
@@ -550,6 +123,7 @@ spec:
             "type": "grafana-clickhouse-datasource",
             "uid": "${datasource}"
           },
+          "description": "Each trace counts once per service at its first visible span in the selected range. A trace can appear in multiple services.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -606,10 +180,10 @@ spec:
             "overrides": []
           },
           "gridPos": {
-            "h": 9,
-            "w": 24,
-            "x": 0,
-            "y": 25
+            "h": 8,
+            "w": 8,
+            "x": 8,
+            "y": 0
           },
           "id": 2,
           "maxDataPoints": 50,
@@ -634,57 +208,13 @@ spec:
               },
               "editorType": "sql",
               "format": 0,
-              "meta": {
-                "builderOptions": {
-                  "aggregates": [
-                    {
-                      "aggregateType": "count",
-                      "column": ""
-                    }
-                  ],
-                  "columns": [
-                    {
-                      "hint": "time",
-                      "name": "Timestamp",
-                      "type": "DateTime64(9)"
-                    }
-                  ],
-                  "database": "tokenvisor_emu",
-                  "filters": [
-                    {
-                      "condition": "AND",
-                      "filterType": "custom",
-                      "hint": "time",
-                      "key": "Timestamp",
-                      "operator": "WITH IN DASHBOARD TIME RANGE",
-                      "restrictToFields": [
-                        {
-                          "label": "Timestamp",
-                          "name": "Timestamp",
-                          "picklistValues": [],
-                          "type": "DateTime64(9)"
-                        }
-                      ],
-                      "type": "datetime"
-                    }
-                  ],
-                  "groupBy": [
-                    "ServiceName"
-                  ],
-                  "limit": 10000,
-                  "mode": "trend",
-                  "orderBy": [],
-                  "queryType": "timeseries",
-                  "table": "tokenvisor_emu.emu_traces"
-                }
-              },
               "pluginVersion": "4.0.6",
               "queryType": "timeseries",
-              "rawSql": "SELECT\r\n  $__timeInterval(Timestamp) as time,\r\n  ServiceName,\r\n  count() as ` `\r\nFROM tokenvisor_emu.emu_traces\r\nWHERE\r\n  $__conditionalAll(TraceId IN (${trace_id:singlequote}),  $trace_id)\r\n  AND $__timeFilter(Timestamp)\r\n  AND ServiceName IN (${serviceName:singlequote})\r\nGROUP BY ServiceName, time\r\nORDER BY time ASC\r\nLIMIT 100000\r\n",
+              "rawSql": "SELECT\n  $__timeInterval(first_seen) AS time,\n  ServiceName,\n  count() AS traces\nFROM\n(\n  SELECT ServiceName, TraceId, min(Timestamp) AS first_seen\n  FROM emu_traces\n  WHERE\n    $__timeFilter(Timestamp)\n    AND $__conditionalAll(ServiceName IN (${serviceName:singlequote}), $serviceName)\n    AND TraceId != ''\n  GROUP BY ServiceName, TraceId\n)\nGROUP BY time, ServiceName\nORDER BY time ASC\nLIMIT 100000",
               "refId": "A"
             }
           ],
-          "title": "Traces per Service",
+          "title": "Traces per service",
           "type": "timeseries"
         },
         {
@@ -692,7 +222,7 @@ spec:
             "type": "grafana-clickhouse-datasource",
             "uid": "${datasource}"
           },
-          "description": "",
+          "description": "Percentage of recorded server spans with error status per service. Services without server spans have no value.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -732,6 +262,9 @@ spec:
                 }
               },
               "mappings": [],
+              "max": 100,
+              "min": 0,
+              "unit": "percent",
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
@@ -749,10 +282,10 @@ spec:
             "overrides": []
           },
           "gridPos": {
-            "h": 9,
-            "w": 24,
-            "x": 0,
-            "y": 34
+            "h": 8,
+            "w": 8,
+            "x": 16,
+            "y": 0
           },
           "id": 8,
           "maxDataPoints": 50,
@@ -777,58 +310,244 @@ spec:
               },
               "editorType": "sql",
               "format": 0,
-              "meta": {
-                "builderOptions": {
-                  "aggregates": [
-                    {
-                      "aggregateType": "count",
-                      "column": ""
-                    }
-                  ],
-                  "columns": [
-                    {
-                      "hint": "time",
-                      "name": "Timestamp",
-                      "type": "DateTime64(9)"
-                    }
-                  ],
-                  "database": "tokenvisor_emu",
-                  "filters": [
-                    {
-                      "condition": "AND",
-                      "filterType": "custom",
-                      "hint": "time",
-                      "key": "Timestamp",
-                      "operator": "WITH IN DASHBOARD TIME RANGE",
-                      "restrictToFields": [
-                        {
-                          "label": "Timestamp",
-                          "name": "Timestamp",
-                          "picklistValues": [],
-                          "type": "DateTime64(9)"
-                        }
-                      ],
-                      "type": "datetime"
-                    }
-                  ],
-                  "groupBy": [
-                    "ServiceName"
-                  ],
-                  "limit": 10000,
-                  "mode": "trend",
-                  "orderBy": [],
-                  "queryType": "timeseries",
-                  "table": "tokenvisor_emu.emu_traces"
-                }
-              },
               "pluginVersion": "4.0.6",
               "queryType": "timeseries",
-              "rawSql": "SELECT\r\n  $__timeInterval(Timestamp) as time,\r\n  count(*) as ` `,\r\n  ServiceName\r\nFROM tokenvisor_emu.emu_traces\r\nWHERE\r\n  $__conditionalAll(TraceId IN (${trace_id:singlequote}),  $trace_id)\r\n  AND $__timeFilter(Timestamp)\r\n  AND ServiceName IN (${serviceName:singlequote})\r\n  AND StatusCode = 'STATUS_CODE_ERROR'\r\n  AND ServiceName != 'loadgenerator' GROUP BY ServiceName, time\r\nORDER BY time ASC\r\nLIMIT 100000",
+              "rawSql": "SELECT\n  $__timeInterval(Timestamp) AS time,\n  ServiceName,\n  100.0 * countIf(StatusCode IN ('Error', 'STATUS_CODE_ERROR')) / count() AS error_rate\nFROM emu_traces\nWHERE\n  $__timeFilter(Timestamp)\n  AND $__conditionalAll(ServiceName IN (${serviceName:singlequote}), $serviceName)\n  AND SpanKind IN ('Server', 'SPAN_KIND_SERVER')\nGROUP BY time, ServiceName\nORDER BY time ASC\nLIMIT 100000",
               "refId": "A"
             }
           ],
-          "title": "Error rates",
+          "title": "Server request error rate",
           "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${datasource}"
+          },
+          "description": "Top 100 by elapsed time from first start to last end within the selected services and time range. Service and operation identify the earliest matching span. Errors count spans with error status. Select a trace ID to open the waterfall.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "auto"
+                },
+                "inspect": false,
+                "minWidth": 78
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Start"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 118
+                  },
+                  {
+                    "id": "unit",
+                    "value": "time:MM-DD HH:mm:ss"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Trace ID"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 82
+                  },
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Open trace details",
+                        "url": "/d/8klBUGfVk/trace-explorer?${__url_time_range}&${datasource:queryparam}&${serviceName:queryparam}&var-trace_id=${__value.raw}"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Service"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 78
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Errors"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 58
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "text",
+                          "value": null
+                        },
+                        {
+                          "color": "red",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Duration"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "green"
+                    }
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 123
+                  },
+                  {
+                    "id": "unit",
+                    "value": "ms"
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "mode": "lcd",
+                      "type": "gauge",
+                      "valueDisplayMode": "text"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "h": 19,
+            "w": 10,
+            "x": 0,
+            "y": 8
+          },
+          "id": 4,
+          "options": {
+            "cellHeight": "sm",
+            "footer": {
+              "countRows": false,
+              "fields": "",
+              "reducer": ["sum"],
+              "show": false
+            },
+            "showHeader": true,
+            "sortBy": [
+              {
+                "desc": true,
+                "displayName": "Duration"
+              }
+            ]
+          },
+          "pluginVersion": "11.3.0",
+          "targets": [
+            {
+              "datasource": {
+                "type": "grafana-clickhouse-datasource",
+                "uid": "${datasource}"
+              },
+              "editorType": "sql",
+              "format": 1,
+              "pluginVersion": "4.0.6",
+              "queryType": "table",
+              "rawSql": "SELECT\n  min(Timestamp) AS Start,\n  TraceId AS `Trace ID`,\n  argMin(ServiceName, (Timestamp, ParentSpanId != '', SpanId)) AS Service,\n  (max(toUnixTimestamp64Nano(Timestamp) + t.Duration)\n    - min(toUnixTimestamp64Nano(Timestamp))) / 1000000 AS Duration,\n  argMin(SpanName, (Timestamp, ParentSpanId != '', SpanId)) AS Operation,\n  countIf(StatusCode IN ('Error', 'STATUS_CODE_ERROR')) AS Errors\nFROM emu_traces AS t\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(ServiceName IN (${serviceName:singlequote}), $serviceName)\n  AND TraceId != ''\nGROUP BY TraceId\nORDER BY Duration DESC, Start DESC\nLIMIT 100",
+              "refId": "A"
+            }
+          ],
+          "title": "Slowest traces",
+          "type": "table"
+        },
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "${datasource}"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "Select a trace from the list or paste a trace ID"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 19,
+            "w": 14,
+            "x": 10,
+            "y": 8
+          },
+          "id": 6,
+          "options": {},
+          "pluginVersion": "11.3.0",
+          "targets": [
+            {
+              "datasource": {
+                "type": "grafana-clickhouse-datasource",
+                "uid": "${datasource}"
+              },
+              "editorType": "sql",
+              "format": 3,
+              "pluginVersion": "4.0.6",
+              "queryType": "traces",
+              "rawSql": "WITH\n  lower(trimBoth(${trace_id:singlequote})) AS selected_id,\n  (SELECT min(Start) FROM emu_traces_trace_id_ts WHERE TraceId = selected_id) AS trace_start,\n  (SELECT max(End) FROM emu_traces_trace_id_ts WHERE TraceId = selected_id) AS last_start\nSELECT\n  TraceId AS traceID,\n  SpanId AS spanID,\n  ParentSpanId AS parentSpanID,\n  ServiceName AS serviceName,\n  SpanName AS operationName,\n  Timestamp AS startTime,\n  Duration / 1000000 AS duration,\n  arrayMap(k -> map('key', k, 'value', SpanAttributes[k]), mapKeys(SpanAttributes)) AS tags,\n  arrayMap(k -> map('key', k, 'value', ResourceAttributes[k]), mapKeys(ResourceAttributes)) AS serviceTags,\n  if(StatusCode IN ('Error', 'STATUS_CODE_ERROR'), 2, 0) AS statusCode\nFROM emu_traces\nWHERE selected_id != '' AND TraceId = selected_id\n  AND Timestamp BETWEEN trace_start AND last_start\nORDER BY ParentSpanId != '', Timestamp, SpanId\nLIMIT 5000",
+              "refId": "A"
+            }
+          ],
+          "title": "Trace details · Select or paste a trace ID",
+          "type": "traces",
+          "description": "Select a trace from the list or paste its ID into Trace ID. Shows all services for the selected trace across retained data, independent of list filters. Limited to 5,000 spans, with roots first and then the earliest remaining spans."
         }
       ],
       "preload": false,
@@ -838,60 +557,45 @@ spec:
       "templating": {
         "list": [
           {
-            "current": {
-              "text": [
-                "All"
-              ],
-              "value": [
-                "$__all"
-              ]
-            },
-            "datasource": {
-              "type": "grafana-clickhouse-datasource",
-              "uid": "${datasource}"
-            },
-            "definition": "SELECT DISTINCT ServiceName FROM tokenvisor_emu.emu_traces",
-            "includeAll": true,
-            "label": "Service Name",
-            "multi": true,
-            "name": "serviceName",
-            "options": [],
-            "query": "SELECT DISTINCT ServiceName FROM tokenvisor_emu.emu_traces",
-            "refresh": 1,
-            "regex": "",
-            "type": "query"
-          },
-          {
-            "allValue": "ALL",
-            "current": {
-              "text": "All",
-              "value": "$__all"
-            },
-            "datasource": {
-              "type": "grafana-clickhouse-datasource",
-              "uid": "${datasource}"
-            },
-            "definition": "SELECT DISTINCT TraceId FROM tokenvisor_emu.emu_traces WHERE ParentSpanId = '' LIMIT 100",
-            "includeAll": true,
-            "label": "Trace Id",
-            "name": "trace_id",
-            "options": [],
-            "query": "SELECT DISTINCT TraceId FROM tokenvisor_emu.emu_traces WHERE ParentSpanId = '' LIMIT 100",
-            "refresh": 1,
-            "regex": "",
-            "type": "query"
-          },
-          {
-            "current": {
-              "text": "grafana-clickhouse-datasource",
-              "value": "59cd0818-66cc-4826-9a6b-00b186b1c6fe"
-            },
+            "current": {},
             "name": "datasource",
             "options": [],
             "query": "grafana-clickhouse-datasource",
             "refresh": 1,
             "regex": "",
-            "type": "datasource"
+            "type": "datasource",
+            "label": "Data source"
+          },
+          {
+            "current": {
+              "text": ["All"],
+              "value": ["$__all"]
+            },
+            "datasource": {
+              "type": "grafana-clickhouse-datasource",
+              "uid": "${datasource}"
+            },
+            "definition": "SELECT DISTINCT ServiceName FROM emu_traces WHERE $__timeFilter(Timestamp) ORDER BY ServiceName",
+            "includeAll": true,
+            "label": "Service Name",
+            "multi": true,
+            "name": "serviceName",
+            "options": [],
+            "query": "SELECT DISTINCT ServiceName FROM emu_traces WHERE $__timeFilter(Timestamp) ORDER BY ServiceName",
+            "refresh": 2,
+            "regex": "",
+            "type": "query"
+          },
+          {
+            "name": "trace_id",
+            "label": "Trace ID",
+            "type": "textbox",
+            "query": "",
+            "current": {
+              "text": "",
+              "value": ""
+            },
+            "options": []
           }
         ]
       },
@@ -901,9 +605,9 @@ spec:
       },
       "timepicker": {},
       "timezone": "",
-      "title": "Tokenvisor-traces",
+      "title": "Trace explorer",
       "uid": "8klBUGfVk",
-      "version": 2,
-      "weekStart": ""
+      "version": 5,
+      "weekStart": "",
+      "description": "Find slow or failed traces by service and open a trace ID to inspect spans across services."
     }
-
