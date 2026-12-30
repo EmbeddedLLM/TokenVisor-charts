@@ -59,8 +59,9 @@ The GitHub PAT needs at least `read:packages` scope.
 - `emu-secret`
   - `EMU_DB_PATH`
   - `EMU_SERVICE_KEY`
-- `studio-secret`
-  - `STUDIO_AUTH_SECRET`
+- `emu-secret` browser authentication keys
+  - `EMU_BROWSER_SESSION_SECRET` (independent random secret, at least 32 characters)
+  - `EMU_AUTH0_CLIENT_SECRET` (when Auth0 is enabled)
 
 Optional:
 

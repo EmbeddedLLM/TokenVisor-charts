@@ -196,9 +196,13 @@ Studio login/session behavior depends on these values:
 
 - `studio.config.HOST`: host or `host:port` (no scheme)
 - `studio.config.ORIGIN`: full URL with scheme
-- `studio.config.USE_SECURE_COOKIES`: `"true"` for HTTPS, `"false"` for HTTP
 
-Defaults in `values.yaml` are placeholders and must be updated for your environment.
+The chart derives EMU's browser-session settings from `studio.config.ORIGIN`:
+
+- `EMU_BROWSER_PUBLIC_URL`: `ORIGIN` without a trailing slash
+- `EMU_BROWSER_SECURE_COOKIES`: `"true"` when `ORIGIN` starts with `https://`, otherwise `"false"`
+
+To override a derived value, set the same key in `emu.config`. Defaults in `values.yaml` are placeholders and must be updated for your environment.
 
 ### HTTPS domain (recommended)
 
@@ -207,7 +211,6 @@ studio:
   config:
     HOST: "studio.example.com"
     ORIGIN: "https://studio.example.com"
-    USE_SECURE_COOKIES: "true"
 ```
 
 If you want TLS terminated inside the cluster at the Cilium Gateway (rather than at an external load balancer), enable the HTTPS listener and point it to your TLS secret. See `docs/NETWORK.md` for the full setup including cert-manager integration.
@@ -219,7 +222,6 @@ studio:
   config:
     HOST: "10.42.100.13:38023"
     ORIGIN: "http://10.42.100.13:38023"
-    USE_SECURE_COOKIES: "false"
 ```
 
 If the final endpoint is known only after install, update `.local/studio-values.yaml`, repeat the `values build` command for the deployment mode, and run the normal Helm upgrade command from the [recommended install flow](../README.md#8-install-tokenvisor). Keeping the source file current prevents a later values build from restoring a stale public URL.
@@ -231,11 +233,11 @@ If the final endpoint is known only after install, update `.local/studio-values.
 Override only the keys you are changing:
 
 ```yaml
-studio:
+emu:
   config:
-    AUTH0_ISSUER_BASE_URL: "your-tenant.us.auth0.com" # domain only
-    AUTH0_CLIENT_ID: "<CLIENT_ID>"
-    AUTH0_CLIENT_SECRET: "<CLIENT_SECRET>"
+    EMU_AUTH0_DOMAIN: "your-tenant.us.auth0.com" # domain only
+    EMU_AUTH0_CLIENT_ID: "<CLIENT_ID>"
+studio:
   authConfigYaml: |
     features:
       user-pass-login:
@@ -244,7 +246,7 @@ studio:
       redirect-to-idp: auth0
 ```
 
-All three Auth0 settings, the client secret included, go in `studio.config`, which renders the `studio-config` ConfigMap.
+Put `EMU_AUTH0_CLIENT_SECRET` and an independent `EMU_BROWSER_SESSION_SECRET` (at least 32 random characters) in `emu-secret`. Register `/api/v1/auth/browser/auth0/callback` on the public origin as the Auth0 callback URL. Upgrades from earlier releases must add this URL; see [Browser authentication](../README.md#browser-authentication). Authentication settings belong to EMU; Studio discovers public provider metadata.
 
 The document is validated as a whole — one invalid value discards every setting in it and reverts Studio to defaults. Check the Studio logs for `Error reading or validating config:` after a change.
 

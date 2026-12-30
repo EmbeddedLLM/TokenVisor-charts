@@ -193,9 +193,14 @@ helm upgrade seaweedfs seaweedfs/seaweedfs \
 
 # Before applying emu-secret.yaml and emu-config.yaml below, add these values:
 # emu-secret.yaml stringData:
+#   EMU_SERVICE_KEY: <the same private service key for EMU and Studio>
+#   EMU_BROWSER_SESSION_SECRET: <independent output of openssl rand -hex 32 shared by all EMU replicas>
+#   EMU_AUTH0_CLIENT_SECRET: <Auth0 client secret, only when using Auth0>
 #   EMU_AUDIT_S3_ACCESS_KEY: <the SeaweedFS S3 access key>
 #   EMU_AUDIT_S3_SECRET_KEY: <the SeaweedFS S3 secret key>
 # emu-config.yaml data:
+#   EMU_BROWSER_PUBLIC_URL: <the same public HTTPS origin as Studio ORIGIN>
+#   EMU_FORWARDED_ALLOW_IPS: <gateway source IPs seen by EMU and trusted upstream proxies in X-Forwarded-For>
 #   EMU_AUDIT_RECORD_MODE: "on"
 #   EMU_AUDIT_S3_ENDPOINT_URL: "http://seaweedfs-s3.seaweedfs.svc.cluster.local:8333"
 #   EMU_AUDIT_S3_BUCKET: "tokenvisor-audit"

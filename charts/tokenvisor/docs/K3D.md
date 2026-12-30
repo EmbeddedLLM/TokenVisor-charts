@@ -85,7 +85,6 @@ studio:
   config:
     HOST: "localhost:8080"
     ORIGIN: "http://localhost:8080"
-    USE_SECURE_COOKIES: "false"
 ```
 
 Port 8080 lets Cilium bind the Gateway listener without additional privileges. The port mapping exposes it on the Docker host's loopback interface. Open `http://localhost:8080` after the Gateway is programmed and Studio is ready.

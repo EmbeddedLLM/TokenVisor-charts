@@ -1,3 +1,6 @@
+{{- /* Browser sessions run on Studio's public origin, so derive their defaults from it. Explicit emu.config keys win. */}}
+{{- $origin := trimSuffix "/" .Values.studio.config.ORIGIN }}
+{{- $derived := dict "EMU_BROWSER_PUBLIC_URL" $origin "EMU_BROWSER_SECURE_COOKIES" (ternary "true" "false" (hasPrefix "https://" $origin)) }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -10,6 +13,6 @@ metadata:
   
 
 data:
-{{- range $key, $value := .Values.emu.config }}
+{{- range $key, $value := merge (deepCopy .Values.emu.config) $derived }}
   {{ $key }}: {{ $value | quote }}
 {{- end }}

@@ -46,10 +46,9 @@ studio:
   config:
     HOST: "yourdomain.com"
     ORIGIN: "https://yourdomain.com"
-    USE_SECURE_COOKIES: "true"
 ```
 
-`USE_SECURE_COOKIES` should still be `"true"` if users reach the site over HTTPS, even if the cluster itself only sees HTTP internally.
+Keep the `https://` scheme in `ORIGIN` if users reach the site over HTTPS, even if the cluster itself only sees HTTP internally. The chart derives EMU's `EMU_BROWSER_PUBLIC_URL` from `ORIGIN`, and enables secure cookies for an `https://` origin.
 
 ### Option B: Terminate TLS inside the cluster (Cilium Gateway + cert-manager)
 
@@ -142,7 +141,6 @@ studio:
   config:
     HOST: "yourdomain.com"
     ORIGIN: "https://yourdomain.com"
-    USE_SECURE_COOKIES: "true"
 ```
 
 ## HTTP to HTTPS Redirection

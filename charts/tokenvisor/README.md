@@ -9,6 +9,25 @@ cd charts/tokenvisor
 ./bin/tokenvisor-prereqs --help
 ```
 
+## Upgrade notes
+
+### Email sender configuration
+
+The chart no longer sets a default value for `emu.config.EMU_FROM_EMAIL`. If you omit both sender settings, EMU still uses `no-reply@tokenvisor.ai`.
+
+Rename `emu.config.EMU_FROM_EMAIL` to `emu.config.EMU_EMAIL_FROM` in your own values file, preserving your sender address. `EMU_FROM_EMAIL` is deprecated and will be removed in a future release; it remains supported for now. If both names are set, `EMU_EMAIL_FROM` takes precedence.
+
+### Browser authentication
+
+EMU now owns Studio sign-in. Before you upgrade, do these steps:
+
+- **Auth0 callback URL.** The callback URL is now `https://<public origin>/api/v1/auth/browser/auth0/callback`. Earlier releases used `https://<public origin>/auth/callback/auth0`. Add the new URL to the Auth0 **Allowed Callback URLs** before you upgrade; Auth0 sign-in fails until you do. The existing `/api/v1` route sends the callback to EMU. After you test sign-in, remove the old URL.
+- **Portal link.** `studio.config.EMBEDDED_LOGOUT_URL` is removed. Set `emu.config.EMU_BROWSER_LOGOUT_REDIRECT_URL` to the same value. The chart gives this value to Studio for the portal link, and EMU uses it after federated logout. Register it in the Auth0 **Allowed Logout URLs**.
+- **Client addresses.** Set `emu.config.EMU_FORWARDED_ALLOW_IPS` to the gateway source IPs or dedicated CIDRs seen by EMU. Include upstream HTTP proxies only when their addresses remain in `X-Forwarded-For`. A layer 4 load balancer that preserves the client IP needs no entry. See [proxy examples and verification](https://docs.tokenvisor.ai/Guide-for-Platform-Admins/authentication-and-access/studio-authentication.html#trusted-proxies-and-client-addresses).
+- **Public URL and cookies.** The chart derives `EMU_BROWSER_PUBLIC_URL` and `EMU_BROWSER_SECURE_COOKIES` from `studio.config.ORIGIN`. `studio.config.USE_SECURE_COOKIES` has no effect; you can remove it.
+
+Users must sign in again after the upgrade. See [Studio authentication](https://docs.tokenvisor.ai/Guide-for-Platform-Admins/authentication-and-access/studio-authentication.html) for all settings.
+
 ## What Gets Installed
 
 Enabled by default:
@@ -136,7 +155,7 @@ export GHCR_TOKEN='<github-pat-with-read-packages>'
 
 ### 7. Customize TokenVisor Values
 
-At minimum, set Studio public URL values. `HOST` is host or `host:port` with no scheme. `ORIGIN` includes scheme.
+At minimum, set Studio public URL values. `HOST` is host or `host:port` with no scheme. `ORIGIN` includes scheme. The chart derives EMU's browser-session URL from `ORIGIN`, and enables secure cookies when `ORIGIN` starts with `https://`.
 
 Create the Studio values file:
 
@@ -146,7 +165,6 @@ studio:
   config:
     HOST: "studio.example.com"
     ORIGIN: "https://studio.example.com"
-    USE_SECURE_COOKIES: "true"
 YAML
 ```
 
@@ -204,7 +222,7 @@ helm upgrade --install tokenvisor . \
   -f .local/deployed-values.yaml
 ```
 
-For direct HTTP NodePort access, set the reachable address and disable secure cookies in `.local/studio-values.yaml` before building the final values. If the address is known only after the first install, update that source file, repeat `values build`, and run the same Helm upgrade command. See [Studio Public URL](docs/CUSTOMIZATION.md#studio-public-url-required).
+For direct HTTP NodePort access, set `HOST` and an `http://` `ORIGIN` to the reachable address in `.local/studio-values.yaml` before building the final values. The chart then disables secure cookies. If the address is known only after the first install, update that source file, repeat `values build`, and run the same Helm upgrade command. See [Studio Public URL](docs/CUSTOMIZATION.md#studio-public-url-required).
 
 ## Post-Install Checks
 

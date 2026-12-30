@@ -7,7 +7,22 @@ metadata:
 data:
   EMU_PORT: "5969"
   EMU_WORKERS: "8"
-  EMU_FROM_EMAIL: "no-reply@tokenvisor.ai"
+  EMU_EMAIL_FROM: "no-reply@tokenvisor.ai"
+  # Must match Studio's ORIGIN in studio-config.
+  EMU_BROWSER_PUBLIC_URL: "https://devstudio.tokenvisor.ai"
+  EMU_BROWSER_SECURE_COOKIES: "true"
+  EMU_BROWSER_IDLE_TIMEOUT: "3600"
+  EMU_BROWSER_ABSOLUTE_TIMEOUT: "86400"
+  # Post-logout destination and embedded-portal link; Studio reads the same key.
+  # Register it in the Auth0 Allowed Logout URLs.
+  # EMU_BROWSER_LOGOUT_REDIRECT_URL: "https://<PORTAL_DOMAIN>"
+  # Trust the gateway source IPs seen by EMU, plus upstream HTTP proxy IPs
+  # still present in X-Forwarded-For. Use comma-separated IPs or dedicated CIDRs.
+  # The default trusts loopback only. See the Studio guide for proxy examples.
+  # EMU_FORWARDED_ALLOW_IPS: "<GATEWAY_IP_OR_CIDR>"
+  # Supply EMU_BROWSER_SESSION_SECRET and EMU_AUTH0_CLIENT_SECRET through a Secret.
+  EMU_AUTH0_DOMAIN: ""
+  EMU_AUTH0_CLIENT_ID: ""
   EMU_OPENTELEMETRY_HOST: "localhost"
   EMU_OPENTELEMETRY_PORT: "4317"
   EMU_REDIS_HOST: "dragonfly.tokenvisor.svc.cluster.local"

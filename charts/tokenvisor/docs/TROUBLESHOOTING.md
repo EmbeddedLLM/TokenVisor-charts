@@ -8,12 +8,14 @@ Check:
 
 - `studio.config.HOST` must be host or `host:port` (no scheme)
 - `studio.config.ORIGIN` must include scheme (`http://` or `https://`)
-- `studio.config.USE_SECURE_COOKIES` must match protocol (`"true"` for HTTPS, `"false"` for HTTP)
+- `studio.config.ORIGIN` must use the scheme that users browse with. The chart derives EMU's `EMU_BROWSER_PUBLIC_URL` and `EMU_BROWSER_SECURE_COOKIES` from it.
+- If you override `emu.config.EMU_BROWSER_PUBLIC_URL`, it must be the same as `ORIGIN`. If you override `emu.config.EMU_BROWSER_SECURE_COOKIES`, it must be `"true"` for HTTPS and `"false"` for HTTP.
 
 Quick inspect current values:
 
 ```bash
-kubectl -n tokenvisor get configmap studio-config -o yaml | sed -n '/^data:/,$p'
+kubectl -n tokenvisor get configmap studio-config -o yaml | grep -E '^  (HOST|ORIGIN):'
+kubectl -n tokenvisor get configmap emu-config -o yaml | grep -E '^  EMU_BROWSER_(PUBLIC_URL|SECURE_COOKIES):'
 ```
 
 Fix the source values for an HTTPS domain:
@@ -23,7 +25,6 @@ studio:
   config:
     HOST: "studio.example.com"
     ORIGIN: "https://studio.example.com"
-    USE_SECURE_COOKIES: "true"
 ```
 
 Or for direct HTTP NodePort:
@@ -33,7 +34,6 @@ studio:
   config:
     HOST: "10.42.100.13:38023"
     ORIGIN: "http://10.42.100.13:38023"
-    USE_SECURE_COOKIES: "false"
 ```
 
 Apply the appropriate values to `.local/studio-values.yaml`, repeat the `values build` command for the deployment mode, and run the normal Helm upgrade command from the [recommended install flow](../README.md#8-install-tokenvisor).

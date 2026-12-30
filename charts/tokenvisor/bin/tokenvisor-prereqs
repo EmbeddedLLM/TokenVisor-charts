@@ -654,8 +654,7 @@ run_check() {
     else
       warn "audit S3 is not configured; set EMU_AUDIT_RECORD_MODE=off until it is ready"
     fi
-    check_item "secret/studio-secret" check_secret studio-secret || failed=1
-    check_item "secret/studio-secret key STUDIO_AUTH_SECRET" check_secret_key studio-secret STUDIO_AUTH_SECRET || failed=1
+    check_item "secret/emu-secret key EMU_BROWSER_SESSION_SECRET" check_secret_key emu-secret EMU_BROWSER_SESSION_SECRET || failed=1
     check_item "GHCR pull secret in ${TOKENVISOR_NAMESPACE}" check_registry_secret "${TOKENVISOR_NAMESPACE}" || failed=1
     check_item "SkyPilot API service" check_skypilot_service || failed=1
 
@@ -3409,7 +3408,7 @@ render_interactive_secrets() {
   local emupg_password="$4"
   local vmuser_password="$5"
   local emu_service_key="$6"
-  local studio_auth_secret="$7"
+  local browser_session_secret="$7"
   local grafana_admin_password="$8"
   local openai_api_key="$9"
   local huggingface_api_key="${10}"
@@ -3474,6 +3473,7 @@ type: Opaque
 stringData:
   EMU_DB_PATH: $(yaml_quote "postgresql+psycopg://emupg:${emupg_password_urlencoded}@tokenvisor-pgbouncer.${TOKENVISOR_NAMESPACE}.svc.cluster.local:5432/emu")
   EMU_SERVICE_KEY: $(yaml_quote "${emu_service_key}")
+  EMU_BROWSER_SESSION_SECRET: $(yaml_quote "${browser_session_secret}")
   EMU_OPENAI_API_KEY: $(yaml_quote "${openai_api_key}")
   EMU_HUGGINGFACE_API_KEY: $(yaml_quote "${huggingface_api_key}")
   EMU_OPENROUTER_API_KEY: $(yaml_quote "${openrouter_api_key}")
@@ -3488,15 +3488,6 @@ stringData:
   EMU_TOGETHER_AI_API_KEY: $(yaml_quote "${together_ai_api_key}")
   EMU_VOYAGE_API_KEY: $(yaml_quote "${voyage_api_key}")
   EMU_RESEND_API_KEY: $(yaml_quote "${resend_api_key}")
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: studio-secret
-  namespace: ${TOKENVISOR_NAMESPACE}
-type: Opaque
-stringData:
-  STUDIO_AUTH_SECRET: $(yaml_quote "${studio_auth_secret}")
 ---
 apiVersion: v1
 kind: Secret
@@ -3516,7 +3507,7 @@ secrets_init_interactive() {
   local emupg_password
   local vmuser_password
   local emu_service_key
-  local studio_auth_secret
+  local browser_session_secret
   local grafana_admin_password
   local openai_api_key=""
   local huggingface_api_key=""
@@ -3547,7 +3538,7 @@ secrets_init_interactive() {
   emupg_password="$(prompt_secret_value "Postgres emupg password" "$(random_hex)")"
   vmuser_password="$(prompt_secret_value "VictoriaMetrics vmuser password" "$(random_hex)")"
   emu_service_key="$(prompt_secret_value "EMU service key" "$(random_hex)")"
-  studio_auth_secret="$(prompt_secret_value "Studio auth secret" "$(random_hex)")"
+  browser_session_secret="$(prompt_secret_value "EMU browser session secret" "$(random_hex)")"
   grafana_admin_password="$(prompt_secret_value "Grafana admin password" "$(random_hex)")"
 
   info "Provider API keys are optional and visible while typing for paste verification. Press Enter to leave a key empty."
@@ -3573,7 +3564,7 @@ secrets_init_interactive() {
     "${emupg_password}" \
     "${vmuser_password}" \
     "${emu_service_key}" \
-    "${studio_auth_secret}" \
+    "${browser_session_secret}" \
     "${grafana_admin_password}" \
     "${openai_api_key}" \
     "${huggingface_api_key}" \

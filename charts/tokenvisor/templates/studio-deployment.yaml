@@ -59,10 +59,20 @@ spec:
             - secretRef:
                 name: {{ default "studio-secret" .Values.studio.secret.existingSecret }}
 {{- end }}
+          env:
 {{- if or .Values.emu.secret.existingSecret .Values.emu.secret.create }}
-            - secretRef:
-                name: {{ default "emu-secret" .Values.emu.secret.existingSecret }}
+            - name: EMU_SERVICE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ default "emu-secret" .Values.emu.secret.existingSecret }}
+                  key: EMU_SERVICE_KEY
 {{- end }}
+            - name: EMU_BROWSER_LOGOUT_REDIRECT_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: emu-config
+                  key: EMU_BROWSER_LOGOUT_REDIRECT_URL
+                  optional: true
           volumeMounts:
             - name: logos-volume
               mountPath: /app/static/icon-landscape.svg

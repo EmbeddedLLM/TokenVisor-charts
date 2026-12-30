@@ -35,7 +35,19 @@ emu:
       memory: "4Gi"
   config:
     EMU_PORT: "5969"
-    EMU_FROM_EMAIL: "no-reply@tokenvisor.ai"
+    # EMU_BROWSER_PUBLIC_URL and EMU_BROWSER_SECURE_COOKIES default from studio.config.ORIGIN.
+    # Set them here only to override the derived values.
+    EMU_BROWSER_IDLE_TIMEOUT: "3600"
+    EMU_BROWSER_ABSOLUTE_TIMEOUT: "86400"
+    # Post-logout destination and embedded-portal link; Studio reads the same key.
+    # Register a non-empty value in the Auth0 Allowed Logout URLs.
+    EMU_BROWSER_LOGOUT_REDIRECT_URL: ""
+    # Trust the gateway source IPs seen by EMU, plus upstream HTTP proxy IPs
+    # still present in X-Forwarded-For. Use comma-separated IPs or dedicated CIDRs.
+    # The default trusts loopback only. See the Studio guide for proxy examples.
+    # EMU_FORWARDED_ALLOW_IPS: "<GATEWAY_IP_OR_CIDR>"
+    EMU_AUTH0_DOMAIN: ""
+    EMU_AUTH0_CLIENT_ID: ""
     EMU_WORKERS: "8"
     EMU_OPENTELEMETRY_HOST: "localhost"
     EMU_OPENTELEMETRY_PORT: "4317"
@@ -264,18 +276,10 @@ studio:
     STUDIO_PORT: "4969"
     NODE_ENV: "production"
     BODY_SIZE_LIMIT: "Infinity"
-    CHECK_ORIGIN: "false"
-    USE_SECURE_COOKIES: "true"
-    ABSOLUTE_AUTH_TIMEOUT: "86400"
-    IDLE_AUTH_TIMEOUT: "900"
     STUDIO_APP_NAME: "TokenVisor"
-    AUTH0_ISSUER_BASE_URL: ""
-    AUTH0_CLIENT_ID: ""
-    AUTH0_CLIENT_SECRET: ""
-    EMBEDDED_LOGOUT_URL: "" # embedded use only; pairs with embedded-in-portal below
   secret:
     create: false
-    existingSecret: studio-secret
+    existingSecret: ""
     data: {}
   authConfigYaml: |
     features:

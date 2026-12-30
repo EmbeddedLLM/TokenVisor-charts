@@ -49,6 +49,18 @@ spec:
           envFrom:
             - configMapRef:
                 name: studio-config
+          env:
+            - name: EMU_SERVICE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: emu-secret
+                  key: EMU_SERVICE_KEY
+            - name: EMU_BROWSER_LOGOUT_REDIRECT_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: emu-config
+                  key: EMU_BROWSER_LOGOUT_REDIRECT_URL
+                  optional: true
           volumeMounts:
             - name: logos-volume
               mountPath: /app/static/icon-landscape.svg
