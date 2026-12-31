@@ -101,7 +101,7 @@
           "format": 0,
           "pluginVersion": "4.0.6",
           "queryType": "timeseries",
-          "rawSql": "SELECT\n  $__timeInterval(Timestamp) AS time,\n  ServiceName,\n  quantileTDigest(0.99)(Duration) / 1000000 AS p99\nFROM emu_traces\nWHERE\n  $__timeFilter(Timestamp)\n  AND $__conditionalAll(ServiceName IN (${serviceName:singlequote}), $serviceName)\n  AND SpanKind IN ('Server', 'SPAN_KIND_SERVER')\nGROUP BY time, ServiceName\nORDER BY time ASC\nLIMIT 100000",
+          "rawSql": "SELECT\n  $__timeInterval(Timestamp) AS time,\n  ServiceName,\n  quantileTDigest(0.99)(Duration) / 1000000 AS p99\nFROM emu_traces\nWHERE\n  $__timeFilter(Timestamp)\n  AND $__conditionalAll(ServiceName IN (${serviceName:singlequote}), $serviceName)\n  AND SpanKind IN ('Server', 'SPAN_KIND_SERVER')\n  AND $__conditionalAll(SpanAttributes['http.route'] IN (${route:singlequote}), $route)\nGROUP BY time, ServiceName\nORDER BY time ASC\nLIMIT 100000",
           "refId": "A"
         }
       ],
@@ -113,7 +113,7 @@
         "type": "grafana-clickhouse-datasource",
         "uid": "${datasource}"
       },
-      "description": "Each trace counts once per service at its first visible span in the selected range. A trace can appear in multiple services.",
+      "description": "Counts each trace once per service at its first visible span. A selected route requires a matching server span in that service. Selecting All includes non-HTTP traces.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -200,7 +200,7 @@
           "format": 0,
           "pluginVersion": "4.0.6",
           "queryType": "timeseries",
-          "rawSql": "SELECT\n  $__timeInterval(first_seen) AS time,\n  ServiceName,\n  count() AS traces\nFROM\n(\n  SELECT ServiceName, TraceId, min(Timestamp) AS first_seen\n  FROM emu_traces\n  WHERE\n    $__timeFilter(Timestamp)\n    AND $__conditionalAll(ServiceName IN (${serviceName:singlequote}), $serviceName)\n    AND TraceId != ''\n  GROUP BY ServiceName, TraceId\n)\nGROUP BY time, ServiceName\nORDER BY time ASC\nLIMIT 100000",
+          "rawSql": "SELECT\n  $__timeInterval(first_seen) AS time,\n  ServiceName,\n  count() AS traces\nFROM\n(\n  SELECT ServiceName, TraceId, min(Timestamp) AS first_seen\n  FROM emu_traces\n  WHERE\n    $__timeFilter(Timestamp)\n    AND $__conditionalAll(ServiceName IN (${serviceName:singlequote}), $serviceName)\n    AND TraceId != ''\n  GROUP BY ServiceName, TraceId\n  HAVING $__conditionalAll(countIf(SpanKind IN ('Server', 'SPAN_KIND_SERVER') AND SpanAttributes['http.route'] IN (${route:singlequote})) > 0, $route)\n)\nGROUP BY time, ServiceName\nORDER BY time ASC\nLIMIT 100000",
           "refId": "A"
         }
       ],
@@ -302,7 +302,7 @@
           "format": 0,
           "pluginVersion": "4.0.6",
           "queryType": "timeseries",
-          "rawSql": "SELECT\n  $__timeInterval(Timestamp) AS time,\n  ServiceName,\n  100.0 * countIf(StatusCode IN ('Error', 'STATUS_CODE_ERROR')) / count() AS error_rate\nFROM emu_traces\nWHERE\n  $__timeFilter(Timestamp)\n  AND $__conditionalAll(ServiceName IN (${serviceName:singlequote}), $serviceName)\n  AND SpanKind IN ('Server', 'SPAN_KIND_SERVER')\nGROUP BY time, ServiceName\nORDER BY time ASC\nLIMIT 100000",
+          "rawSql": "SELECT\n  $__timeInterval(Timestamp) AS time,\n  ServiceName,\n  100.0 * countIf(StatusCode IN ('Error', 'STATUS_CODE_ERROR')) / count() AS error_rate\nFROM emu_traces\nWHERE\n  $__timeFilter(Timestamp)\n  AND $__conditionalAll(ServiceName IN (${serviceName:singlequote}), $serviceName)\n  AND SpanKind IN ('Server', 'SPAN_KIND_SERVER')\n  AND $__conditionalAll(SpanAttributes['http.route'] IN (${route:singlequote}), $route)\nGROUP BY time, ServiceName\nORDER BY time ASC\nLIMIT 100000",
           "refId": "A"
         }
       ],
@@ -314,7 +314,7 @@
         "type": "grafana-clickhouse-datasource",
         "uid": "${datasource}"
       },
-      "description": "Top 100 by elapsed time from first start to last end within the selected services and time range. Service and operation identify the earliest matching span. Errors count spans with error status. Select a trace ID to open the waterfall.",
+      "description": "Up to 100 traces, sorted by elapsed time or start time. Route matches any server span. Duration and errors cover all spans within the selected services and time range. Error means at least one span reported an error. Service and operation identify the earliest span. Select a trace ID to open the waterfall.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -371,7 +371,7 @@
                 "value": [
                   {
                     "title": "Open trace details",
-                    "url": "/d/8klBUGfVk/trace-explorer?${__url_time_range}&${datasource:queryparam}&${serviceName:queryparam}&var-trace_id=${__value.raw}"
+                    "url": "/d/8klBUGfVk/trace-explorer?${__url_time_range}&${datasource:queryparam}&${serviceName:queryparam}&${route:queryparam}&${traceStatus:queryparam}&${sortBy:queryparam}&var-trace_id=${__value.raw}"
                   }
                 ]
               }
@@ -475,13 +475,7 @@
           "reducer": ["sum"],
           "show": false
         },
-        "showHeader": true,
-        "sortBy": [
-          {
-            "desc": true,
-            "displayName": "Duration"
-          }
-        ]
+        "showHeader": true
       },
       "pluginVersion": "11.3.0",
       "targets": [
@@ -494,11 +488,11 @@
           "format": 1,
           "pluginVersion": "4.0.6",
           "queryType": "table",
-          "rawSql": "SELECT\n  min(Timestamp) AS Start,\n  TraceId AS `Trace ID`,\n  argMin(ServiceName, (Timestamp, ParentSpanId != '', SpanId)) AS Service,\n  (max(toUnixTimestamp64Nano(Timestamp) + t.Duration)\n    - min(toUnixTimestamp64Nano(Timestamp))) / 1000000 AS Duration,\n  argMin(SpanName, (Timestamp, ParentSpanId != '', SpanId)) AS Operation,\n  countIf(StatusCode IN ('Error', 'STATUS_CODE_ERROR')) AS Errors\nFROM emu_traces AS t\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(ServiceName IN (${serviceName:singlequote}), $serviceName)\n  AND TraceId != ''\nGROUP BY TraceId\nORDER BY Duration DESC, Start DESC\nLIMIT 100",
+          "rawSql": "SELECT\n  min(Timestamp) AS Start,\n  TraceId AS `Trace ID`,\n  argMin(ServiceName, (Timestamp, ParentSpanId != '', SpanId)) AS Service,\n  (max(toUnixTimestamp64Nano(Timestamp) + t.Duration)\n    - min(toUnixTimestamp64Nano(Timestamp))) / 1000000 AS Duration,\n  argMin(SpanName, (Timestamp, ParentSpanId != '', SpanId)) AS Operation,\n  countIf(StatusCode IN ('Error', 'STATUS_CODE_ERROR')) AS Errors\nFROM emu_traces AS t\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(ServiceName IN (${serviceName:singlequote}), $serviceName)\n  AND TraceId != ''\nGROUP BY TraceId\nHAVING $__conditionalAll(countIf(SpanKind IN ('Server', 'SPAN_KIND_SERVER') AND SpanAttributes['http.route'] IN (${route:singlequote})) > 0, $route)\n  AND (${traceStatus:singlequote} = 'All'\n    OR (${traceStatus:singlequote} = 'Error' AND Errors > 0)\n    OR (${traceStatus:singlequote} = 'No errors' AND Errors = 0))\nORDER BY if(${sortBy:singlequote} = 'Slowest', Duration, 0) DESC, Start DESC, TraceId\nLIMIT 100",
           "refId": "A"
         }
       ],
-      "title": "Slowest traces",
+      "title": "Traces",
       "type": "table"
     },
     {
@@ -577,6 +571,48 @@
         "type": "query"
       },
       {
+        "current": {
+          "text": ["All"],
+          "value": ["$__all"]
+        },
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "${datasource}"
+        },
+        "definition": "SELECT DISTINCT SpanAttributes['http.route'] AS route\nFROM emu_traces\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(ServiceName IN (${serviceName:singlequote}), $serviceName)\n  AND SpanKind IN ('Server', 'SPAN_KIND_SERVER')\n  AND route != ''\nORDER BY route",
+        "includeAll": true,
+        "label": "Route",
+        "multi": true,
+        "name": "route",
+        "options": [],
+        "query": "SELECT DISTINCT SpanAttributes['http.route'] AS route\nFROM emu_traces\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(ServiceName IN (${serviceName:singlequote}), $serviceName)\n  AND SpanKind IN ('Server', 'SPAN_KIND_SERVER')\n  AND route != ''\nORDER BY route",
+        "refresh": 2,
+        "regex": "",
+        "type": "query"
+      },
+      {
+        "name": "traceStatus",
+        "label": "Trace status",
+        "type": "custom",
+        "query": "All,Error,No errors",
+        "current": {
+          "text": "All",
+          "value": "All"
+        },
+        "options": []
+      },
+      {
+        "name": "sortBy",
+        "label": "Sort by",
+        "type": "custom",
+        "query": "Slowest,Latest",
+        "current": {
+          "text": "Slowest",
+          "value": "Slowest"
+        },
+        "options": []
+      },
+      {
         "name": "trace_id",
         "label": "Trace ID",
         "type": "textbox",
@@ -597,7 +633,7 @@
   "timezone": "",
   "title": "Trace explorer",
   "uid": "8klBUGfVk",
-  "version": 5,
+  "version": 6,
   "weekStart": "",
-  "description": "Find slow or failed traces by service and open a trace ID to inspect spans across services."
+  "description": "Filter traces by service and HTTP route. Trace status and sort order apply to the list. Select a trace ID to inspect spans across services."
 }
